@@ -44,25 +44,23 @@ public class EventDebounce<K> {
 
     public <T extends Event & Cancellable> void fireToCancel(Cancellable originalEvent, T firedEvent, K key) {
         Entry entry = getOrCreate(key);
+        if (applyCached(entry, originalEvent)) return;
         synchronized (entry) {
-            if (entry.cancelled != null) {
-                if (entry.cancelled) {
-                    originalEvent.setCancelled(true);
-                }
-            } else {
-                boolean cancelled = Events.fireAndTestCancel(firedEvent);
-                if (cancelled) {
-                    originalEvent.setCancelled(true);
-                }
-                entry.cancelled = cancelled;
+            if (applyCached(entry, originalEvent)) return;
+            boolean cancelled = Events.fireAndTestCancel(firedEvent);
+            if (cancelled) {
+                originalEvent.setCancelled(true);
             }
+            entry.cancelled = cancelled;
         }
     }
 
     public <T extends Event & Cancellable> void fireToCancelLazy(Cancellable originalEvent, Supplier<T> factory, K key) {
         Entry entry = getOrCreate(key);
+        if (applyCached(entry, originalEvent)) return;
         synchronized (entry) {
-            if (entry.cancelled == null) entry.cancelled = Events.fireAndTestCancel(factory.get());
+            if (applyCached(entry, originalEvent)) return;
+            entry.cancelled = Events.fireAndTestCancel(factory.get());
             if (entry.cancelled) originalEvent.setCancelled(true);
         }
     }
@@ -70,20 +68,23 @@ public class EventDebounce<K> {
     @Nullable
     public <T extends Event & Cancellable> Entry getIfNotPresent(K key, Cancellable originalEvent) {
         Entry entry = getOrCreate(key);
+        if (applyCached(entry, originalEvent)) return null;
         synchronized (entry) {
-            if (entry.cancelled != null) {
-                if (entry.cancelled) {
-                    originalEvent.setCancelled(true);
-                }
-                return null;
-            }
-            return entry;
+            return applyCached(entry, originalEvent) ? null : entry;
         }
+    }
+
+    private static boolean applyCached(Entry entry, Cancellable originalEvent) {
+        Boolean cancelled = entry.cancelled;
+        if (cancelled == null) return false;
+        if (cancelled) originalEvent.setCancelled(true);
+        return true;
     }
 
     private Entry getOrCreate(K key) {
         long now = System.nanoTime();
-        Entry entry = current.get(key);
+        ConcurrentMap<K, Entry> entries = current;
+        Entry entry = entries.get(key);
         if (entry == null) {
             entry = previous.get(key);
         }
@@ -92,14 +93,13 @@ public class EventDebounce<K> {
         }
 
         Entry created = new Entry(now + debounceNanos);
-        Entry raced = current.putIfAbsent(key, created);
-        if (raced != null && now < raced.expiresAtNanos) {
-            return raced;
+        while (true) {
+            Entry raced = entries.putIfAbsent(key, created);
+            if (raced == null) break;
+            if (now < raced.expiresAtNanos) return raced;
+            if (entries.replace(key, raced, created)) break;
         }
-        if (raced != null) {
-            current.replace(key, raced, created);
-        }
-        if (currentSize.incrementAndGet() >= GENERATION_CAPACITY) {
+        if (entries == current && currentSize.incrementAndGet() >= GENERATION_CAPACITY) {
             rotate();
         }
         return created;

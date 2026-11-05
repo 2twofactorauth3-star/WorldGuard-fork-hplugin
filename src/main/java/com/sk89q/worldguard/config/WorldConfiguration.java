@@ -88,6 +88,8 @@ public abstract class WorldConfiguration {
     public WorldMechanicSetting blockTNTExplosionsSetting = WorldMechanicSetting.DISABLED;
     public boolean blockTNTBlockDamage;
     public WorldMechanicSetting blockTNTBlockDamageSetting = WorldMechanicSetting.DISABLED;
+    public WorldMechanicSetting blockProjectileTntIgnition = new WorldMechanicSetting(true, 2);
+    public WorldMechanicSetting blockExplosionItemDamage = new WorldMechanicSetting(true, 3);
     public boolean blockCreeperExplosions;
     public WorldMechanicSetting blockCreeperExplosionsSetting = WorldMechanicSetting.DISABLED;
     public boolean blockCreeperBlockDamage;

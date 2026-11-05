@@ -42,9 +42,11 @@ import com.sk89q.worldguard.bukkit.util.Events;
 import com.sk89q.worldguard.bukkit.util.Materials;
 import com.sk89q.worldguard.config.WorldConfiguration;
 import com.sk89q.worldguard.config.WorldMechanicSetting;
+import com.sk89q.worldguard.protection.RegionResultSet;
 import com.sk89q.worldguard.protection.association.DelayedRegionOverlapAssociation;
 import com.sk89q.worldguard.protection.association.RegionAssociable;
 import com.sk89q.worldguard.protection.flags.Flags;
+import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.regions.RegionQuery;
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import io.papermc.paper.event.player.PlayerOpenSignEvent;
@@ -542,6 +544,24 @@ public class EventAbstractionListener extends AbstractListener {
         }
     }
 
+    private void setEntityChangeFlags(DelegateEvent delegate, Entity entity, Location location) {
+        StateFlag flag = switch (entity.getType()) {
+            case WITHER -> Flags.WITHER_DAMAGE;
+            case ENDERMAN -> Flags.ENDER_BUILD;
+            case RAVAGER -> Flags.RAVAGER_RAVAGE;
+            case ENDER_DRAGON -> Flags.ENDERDRAGON_BLOCK_DAMAGE;
+            case SNOW_GOLEM -> Flags.SNOWMAN_TRAILS;
+            default -> null;
+        };
+        if (flag == null) return;
+        var regions = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery()
+                .getApplicableRegions(BukkitAdapter.adapt(location));
+        if (!(regions instanceof RegionResultSet result)
+                || result.queryExplicitState(createRegionAssociable(delegate.getCause()), flag) != null) {
+            delegate.getRelevantFlags().add(flag);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onEntityChangeBlock(EntityChangeBlockEvent event) {
         Block block = event.getBlock();
@@ -553,10 +573,12 @@ public class EventAbstractionListener extends AbstractListener {
         // Fire two events: one as BREAK and one as PLACE
         if (toType != Material.AIR && fromType != Material.AIR) {
             BreakBlockEvent breakDelegate = new BreakBlockEvent(event, cause, block);
+            setEntityChangeFlags(breakDelegate, entity, block.getLocation());
             setDelegateEventMaterialOptions(breakDelegate, fromType, toType);
             boolean denied;
             if (!(denied = Events.fireToCancel(event, breakDelegate))) {
                 PlaceBlockEvent placeDelegate = new PlaceBlockEvent(event, cause, block.getLocation(), toType);
+                setEntityChangeFlags(placeDelegate, entity, block.getLocation());
                 setDelegateEventMaterialOptions(placeDelegate, fromType, toType);
                 denied = Events.fireToCancel(event, placeDelegate);
             }
@@ -571,11 +593,15 @@ public class EventAbstractionListener extends AbstractListener {
                 // Switch around the event
                 Events.fireToCancel(event, new SpawnEntityEvent(event, create(block), entity));
             } else {
+                BreakBlockEvent breakDelegate = new BreakBlockEvent(event, cause, block);
+                setEntityChangeFlags(breakDelegate, entity, block.getLocation());
                 entityBreakBlockDebounce.fireToCancel(event,
-                        new BreakBlockEvent(event, cause, block), new BlockEntityKey(block, event.getEntity()));
+                        breakDelegate, new BlockEntityKey(block, event.getEntity()));
             }
         } else { // toType != Material.AIR && fromType == Material.AIR
-            boolean denied = Events.fireToCancel(event, new PlaceBlockEvent(event, cause, block.getLocation(), toType));
+            PlaceBlockEvent placeDelegate = new PlaceBlockEvent(event, cause, block.getLocation(), toType);
+            setEntityChangeFlags(placeDelegate, entity, block.getLocation());
+            boolean denied = Events.fireToCancel(event, placeDelegate);
             handleFallingBlock(event, denied);
         }
 
@@ -601,7 +627,9 @@ public class EventAbstractionListener extends AbstractListener {
             useEvent.setSilent(true);
             Events.fireBulkEventToCancel(event, useEvent);
         } else if (event.getExplosionResult() == ExplosionResult.DESTROY || event.getExplosionResult() == ExplosionResult.DESTROY_WITH_DECAY) {
-            Events.fireBulkEventToCancel(event, new BreakBlockEvent(event, create(entity), event.getLocation().getWorld(), event.blockList(), Material.AIR));
+            BreakBlockEvent breakEvent = new BreakBlockEvent(event, create(entity), event.getLocation().getWorld(), event.blockList(), Material.AIR);
+            breakEvent.getRelevantFlags().add(Entities.getExplosionFlag(entity));
+            Events.fireBulkEventToCancel(event, breakEvent);
         }
 
         if (entity instanceof Creeper) {
@@ -845,10 +873,11 @@ public class EventAbstractionListener extends AbstractListener {
 
     @EventHandler(ignoreCancelled = true)
     public void onEntityBlockForm(EntityBlockFormEvent event) {
-        entityBreakBlockDebounce.fireToCancel(event,
-                new PlaceBlockEvent(event, create(event.getEntity()),
-                        event.getBlock().getLocation(), event.getNewState().getType()),
-                new BlockEntityKey(event.getBlock(), event.getEntity()));
+        Entity entity = event.getEntity();
+        Location location = event.getBlock().getLocation();
+        PlaceBlockEvent delegate = new PlaceBlockEvent(event, create(entity), location, event.getNewState().getType());
+        setEntityChangeFlags(delegate, entity, location);
+        entityBreakBlockDebounce.fireToCancel(event, delegate, new BlockEntityKey(event.getBlock(), entity));
     }
 
     @EventHandler(ignoreCancelled = true)

@@ -1,0 +1,150 @@
+# Block destruction is configured separately from damage. Knockback and the original damage calculation stay with the server.
+# WorldGuard restrictions and world game rules still apply. Explosions do not load new chunks.
+settings:
+  enable: false
+  # Maximum terrain power, from 1 to 32. This is explosion strength, not an exact crater radius in blocks.
+  maximumPower: 32
+  fire:
+    # Allow fire after explosions. false prevents it for every source, including beds and respawn anchors.
+    enable: false
+
+  types:
+    tnt:
+      enable: true
+      power:
+        # multiplier scales the original explosion strength; fixed sets it directly.
+        mode: multiplier
+        # 1.5 increases terrain power by 50%. Ordinary TNT has a strength of 4.
+        value: 1.5
+      damage:
+        # Explosion damage multiplier: 1 preserves original damage, 0 disables it, 0.5 halves it.
+        multiplier: 1.0
+        # Damage cap before armor and effects: -1 disables the cap. Two damage points equal one heart.
+        maximum: -1.0
+      items:
+        damage:
+          # Whether this explosion may damage dropped items. false preserves dropped resources without changing terrain destruction or player damage.
+          # When true, blockExplosionItemDamage in config.yml and other WorldGuard restrictions still apply.
+          enable: false
+    tntMinecart:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    creeper:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    chargedCreeper:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    # Wither spawn explosion. Breaking blocks with its body is separate from explosions.
+    wither:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    # Wither skulls. Direct projectile hits and the wither status effect are unaffected by this module.
+    witherSkull:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    fireball:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    endCrystal:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+        # Original strength for types without a priming event. Match any custom server setting here.
+        basePower: 6.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    bed:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+        basePower: 5.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    respawnAnchor:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+        basePower: 5.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    other:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+        basePower: 4.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+
+  # Overrides for exact world names. Omitted values inherit from settings.
+  # Example: settings.worlds.spawn.enable: false disables this module in spawn.
+  # Individual values can be overridden: settings.worlds.world.types.tnt.power.value: 2.0.
+  worlds: {}

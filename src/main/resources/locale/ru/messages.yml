@@ -1,7 +1,8 @@
 #
 # Сообщения WorldGuard для игроков. Тексты уведомлений о территории настраиваются в territoryNotifications.yml.
 # mode: message отправляет строки в чат; actionbar использует одну строку; title — title и необязательный subtitle.
-# cooldownMillis подавляет повторную отправку этого сообщения одному игроку; -1 отключает кулдаун.
+# cooldownMillis подавляет повторную отправку одному игроку: от 1000 до 60000 мс; -1 или отсутствие параметра отключает кулдаун.
+# Значения cooldownMillis вне диапазона ограничиваются его границами.
 # Пустое значение message ничего не отправляет. Используется MiniMessage.
 #
 # Необязательный worlds: type — blacklist/whitelist; list — строка или список миров. "*" означает все миры. Без worlds ограничений нет.
@@ -321,13 +322,13 @@ messages:
 
   entryDenied:
     mode: message
-    cooldownMillis: 500
+    cooldownMillis: 1000
     message:
       - '{prefix} Вы не можете <#FDBE00>войти<white> в эту область'
 
   exitDenied:
     mode: message
-    cooldownMillis: 500
+    cooldownMillis: 1000
     message:
       - '{prefix} Вы не можете <#FDBE00>покинуть<white> эту область'
 
@@ -337,227 +338,243 @@ messages:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>писать<white> в чат'
+          - '{prefix} Здесь нельзя <#FDBE00>писать<white> в чат'
       placeFire:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>разводить<white> огонь'
+          - '{prefix} Здесь нельзя <#FDBE00>разводить<white> огонь'
       useFrostwalker:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>использовать<white> ледоход'
+          - '{prefix} Здесь нельзя <#FDBE00>использовать<white> ледоход'
       placeBlock:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>ставить<white> этот блок'
+          - '{prefix} Здесь нельзя <#FDBE00>ставить<white> этот блок'
       useDynamite:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>использовать<white> динамит'
+          - '{prefix} Здесь нельзя <#FDBE00>использовать<white> динамит'
       breakBlock:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>ломать<white> этот блок'
+          - '{prefix} Здесь нельзя <#FDBE00>ломать<white> этот блок'
       use:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>использовать<white> это'
+          - '{prefix} Здесь нельзя <#FDBE00>использовать<white> это'
       open:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>открывать<white> это'
+          - '{prefix} Здесь нельзя <#FDBE00>открывать<white> это'
       take:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>забирать<white> это'
+          - '{prefix} Здесь нельзя <#FDBE00>забирать<white> это'
       sleep:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>спать'
+          - '{prefix} Здесь нельзя <#FDBE00>спать'
       useAnchors:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>использовать<white> якоря возрождения'
+          - '{prefix} Здесь нельзя <#FDBE00>использовать<white> якоря возрождения'
       useExplosives:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>использовать<white> взрывчатку'
+          - '{prefix} Здесь нельзя <#FDBE00>использовать<white> взрывчатку'
       placeVehicles:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>ставить<white> транспорт'
+          - '{prefix} Здесь нельзя <#FDBE00>ставить<white> транспорт'
       dropItems:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>выбрасывать<white> предметы'
+          - '{prefix} Здесь нельзя <#FDBE00>выбрасывать<white> предметы'
       dropXp:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>выбрасывать<white> опыт'
+          - '{prefix} Здесь нельзя <#FDBE00>выбрасывать<white> опыт'
       useLingeringPotions:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>использовать<white> туманные зелья'
+          - '{prefix} Здесь нельзя <#FDBE00>использовать<white> туманные зелья'
       placeThings:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>размещать<white> объекты'
+          - '{prefix} Здесь нельзя <#FDBE00>размещать<white> объекты'
       breakVehicles:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>ломать<white> транспорт'
+          - '{prefix} Здесь нельзя <#FDBE00>ломать<white> транспорт'
       pickupItems:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>подбирать<white> предметы'
+          - '{prefix} Здесь нельзя <#FDBE00>подбирать<white> предметы'
       breakThings:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>ломать<white> объекты'
+          - '{prefix} Здесь нельзя <#FDBE00>ломать<white> объекты'
       change:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>изменять<white> это'
+          - '{prefix} Здесь нельзя <#FDBE00>изменять<white> это'
       ride:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>садиться<white> на это'
+          - '{prefix} Здесь нельзя <#FDBE00>садиться<white> на это'
       hit:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>бить<white> это'
+          - '{prefix} Здесь нельзя <#FDBE00>бить<white> это'
       pvp:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>сражаться<white> с игроками'
+          - '{prefix} Здесь нельзя <#FDBE00>сражаться<white> с игроками'
+      mace:
+        worlds:
+          type: blacklist
+          list: '*'
+        mode: message
+        cooldownMillis: 1000
+        message:
+          - '{prefix} Здесь нельзя использовать <#FDBE00>булаву'
       damage:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>наносить<white> этому урон'
+          - '{prefix} Здесь нельзя <#FDBE00>наносить<white> этому урон'
       harm:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>причинять<white> этому вред'
+          - '{prefix} Здесь нельзя <#FDBE00>причинять<white> этому вред'
       createPortals:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>создавать<white> порталы'
+          - '{prefix} Здесь нельзя <#FDBE00>создавать<white> порталы'
       useCommand:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'Здесь нельзя <#FDBE00>использовать<white> команду <#FDBE00>{command}'
+          - '{prefix} Здесь нельзя <#FDBE00>использовать<white> команду <#FDBE00>{command}'
     action:
+      mace:
+        worlds:
+          type: blacklist
+          list: '*'
+        mode: message
+        cooldownMillis: -1
+        message:
+          - 'использовать булаву'
       chat:
         worlds:
           type: blacklist

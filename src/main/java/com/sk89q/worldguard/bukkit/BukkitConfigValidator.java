@@ -133,7 +133,7 @@ final class BukkitConfigValidator {
                         + "@wglog:configInFile@" + fileName);
             }
             Object cooldown = map.get("cooldownMillis");
-            if (!(cooldown instanceof Number number) || number.longValue() < -1) {
+            if (!BukkitMessages.isValidCooldown(cooldown)) {
                 warn(plugin, "@wglog:configInvalidCooldown@" + path
                         + "@wglog:configInFile@" + fileName);
             }

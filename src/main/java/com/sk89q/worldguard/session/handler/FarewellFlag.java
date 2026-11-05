@@ -22,6 +22,7 @@ package com.sk89q.worldguard.session.handler;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.protection.ApplicableRegionSet;
+import com.sk89q.worldguard.protection.RegionResultSet;
 import com.sk89q.worldguard.protection.flags.Flag;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
@@ -54,8 +55,10 @@ public class FarewellFlag extends Handler {
     }
 
     private Set<String> getMessages(LocalPlayer player, ApplicableRegionSet set, Flag<String> flag) {
+        if (set instanceof RegionResultSet result && !result.mayHaveFlag(flag)) return Collections.emptySet();
         Collection<String> values = set.queryAllValues(player, flag);
-        return values.isEmpty() ? Collections.emptySet() : new LinkedHashSet<>(values);
+        if (values.isEmpty()) return Collections.emptySet();
+        return values.size() == 1 ? Collections.singleton(values.iterator().next()) : new LinkedHashSet<>(values);
     }
 
     @Override
@@ -83,7 +86,8 @@ public class FarewellFlag extends Handler {
             // priority flag values separately
             for (ProtectedRegion region : toSet) {
                 String message = region.getFlag(flag);
-                if (message != null) {
+                if (message != null && !messages.contains(message)) {
+                    if (messages.size() == 1) messages = new LinkedHashSet<>(messages);
                     messages.add(message);
                 }
             }

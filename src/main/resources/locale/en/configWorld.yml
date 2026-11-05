@@ -65,6 +65,16 @@ settings:
       enable: true
       # Mode: 1 — only outside regions; 2 — only in foreign regions; 3 — everywhere.
       mode: 3
+    # Blocks TNT ignition by burning projectiles. False permits ignition in foreign regions; explicit tnt and interact denials still apply.
+    blockProjectileTntIgnition:
+      enable: true
+      # Mode: 1 — only outside regions; 2 — only in foreign regions; 3 — everywhere.
+      mode: 2
+    # Protects dropped items from all explosions while preserving player damage and block destruction.
+    blockExplosionItemDamage:
+      enable: true
+      # Mode: 1 — only outside regions; 2 — only in foreign regions; 3 — everywhere.
+      mode: 3
     # Prevents players from using fire-starting items.
     blockLighter:
       enable: false

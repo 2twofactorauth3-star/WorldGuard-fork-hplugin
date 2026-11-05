@@ -77,10 +77,11 @@ public class FeedFlag extends Handler {
         }
 
         // Apply a cap to prevent possible exceptions
-        minHunger = Math.min(20, minHunger);
-        maxHunger = Math.min(20, maxHunger);
+        maxHunger = Math.clamp(maxHunger, 0, 20);
+        minHunger = Math.clamp(minHunger, 0, maxHunger);
 
-        if (player.getFoodLevel() >= maxHunger && feedAmount > 0) {
+        double food = player.getFoodLevel();
+        if (food >= maxHunger && feedAmount > 0 || food <= minHunger && feedAmount < 0) {
             return false;
         }
 
@@ -88,7 +89,7 @@ public class FeedFlag extends Handler {
             player.setFoodLevel(feedAmount > 0 ? maxHunger : minHunger);
         } else {
             // clamp health between minimum and maximum
-            player.setFoodLevel(Math.clamp(player.getFoodLevel() + feedAmount, minHunger, maxHunger));
+            player.setFoodLevel(Math.clamp(food + feedAmount, minHunger, maxHunger));
         }
         player.setSaturation(player.getFoodLevel());
         return true;

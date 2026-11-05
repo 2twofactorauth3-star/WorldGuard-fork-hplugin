@@ -25,6 +25,8 @@ import com.sk89q.worldguard.protection.ApplicableRegionSet;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.session.Session;
 
+import javax.annotation.Nullable;
+
 public class HealFlag extends Handler {
 
     public static final Factory FACTORY = new Factory();
@@ -71,20 +73,11 @@ public class HealFlag extends Handler {
             // don't damage invincible players
             return false;
         }
-        Double minHealth = set.queryValue(player, Flags.MIN_HEAL);
-        Double maxHealth = set.queryValue(player, Flags.MAX_HEAL);
         double maximum = player.getMaxHealth();
-        if (minHealth == null) {
-            minHealth = 0.0;
-        }
-        if (maxHealth == null) {
-            maxHealth = maximum;
-        }
+        double maxHealth = healthBound(set.queryValue(player, Flags.MAX_HEAL), maximum, maximum);
+        double minHealth = Math.min(maxHealth, healthBound(set.queryValue(player, Flags.MIN_HEAL), 0, maximum));
 
-        minHealth = Math.min(maximum, minHealth);
-        maxHealth = Math.min(maximum, maxHealth);
-
-        if (health >= maxHealth && healAmount > 0) {
+        if (health >= maxHealth && healAmount > 0 || health <= minHealth && healAmount < 0) {
             return false;
         }
 
@@ -94,6 +87,10 @@ public class HealFlag extends Handler {
             player.setHealth(Math.clamp(health + healAmount, minHealth, maxHealth));
         }
         return true;
+    }
+
+    private static double healthBound(@Nullable Double value, double fallback, double maximum) {
+        return value == null || Double.isNaN(value) ? fallback : Math.clamp(value, 0, maximum);
     }
 
 }

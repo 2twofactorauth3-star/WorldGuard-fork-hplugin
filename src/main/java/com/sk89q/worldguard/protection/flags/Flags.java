@@ -156,6 +156,7 @@ public final class Flags {
     public static final StateFlag FALL_DAMAGE = register(new StateFlag("fall-damage", true));
     public static final StateFlag FLY = register(new StateFlag("fly", true));
     public static final StateFlag ELYTRA = register(new StateFlag("elytra", true));
+    public static final StateFlag MACE = register(new StateFlag("mace", true));
     public static final StateFlag HEALTH_REGEN = register(new StateFlag("natural-health-regen", true));
     public static final StateFlag HUNGER_DRAIN = register(new StateFlag("natural-hunger-drain", true));
 

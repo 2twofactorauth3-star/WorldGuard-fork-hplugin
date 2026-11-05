@@ -27,6 +27,7 @@ import com.sk89q.worldguard.bukkit.BukkitWorldConfiguration;
 import com.sk89q.worldguard.bukkit.WorldGuardPlugin;
 import com.sk89q.worldguard.bukkit.cause.Cause;
 import com.sk89q.worldguard.bukkit.util.Entities;
+import com.sk89q.worldguard.bukkit.util.Events;
 import com.sk89q.worldguard.config.ConfigurationManager;
 import com.sk89q.worldguard.config.WorldMechanicSetting;
 import com.sk89q.worldguard.config.WorldConfiguration;
@@ -55,6 +56,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -242,6 +244,11 @@ public class WorldGuardEntityListener extends AbstractListener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityDamage(EntityDamageEvent event) {
 
+        if (blocksExplosionItemDamage(event)) {
+            event.setCancelled(true);
+            return;
+        }
+
         if (event instanceof EntityDamageByEntityEvent entityEvent) {
             this.onEntityDamageByEntity(entityEvent);
             return;
@@ -271,6 +278,17 @@ public class WorldGuardEntityListener extends AbstractListener {
             }
 
         }
+    }
+
+    private boolean blocksExplosionItemDamage(EntityDamageEvent event) {
+        Entity defender = event.getEntity();
+        if (!(defender instanceof Item) || !Events.isExplosionCause(event.getCause())) return false;
+        WorldMechanicSetting setting = getWorldConfig(defender.getWorld()).blockExplosionItemDamage;
+        if (!setting.enable) return false;
+        if (setting.mode == WorldMechanicSetting.Mode.EVERYWHERE) return true;
+        Cause cause = event instanceof EntityDamageByEntityEvent damage
+                ? Cause.create(damage.getDamager()) : Cause.create(event.getDamageSource().getCausingEntity());
+        return blocksMechanic(setting, defender.getLocation(), cause);
     }
 
     /*

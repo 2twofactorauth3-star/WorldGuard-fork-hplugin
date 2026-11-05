@@ -54,7 +54,12 @@ public class TimeLockFlag extends FlagValueChangeHandler<String> {
             return;
         }
         boolean relative = value.startsWith("+") || value.startsWith("-");
-        long time = Long.parseLong(value);
+        long time;
+        try {
+            time = Long.parseLong(value);
+        } catch (NumberFormatException ignored) {
+            return;
+        }
         player.setPlayerTime(time, relative);
     }
 

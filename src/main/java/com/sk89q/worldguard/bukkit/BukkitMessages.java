@@ -57,6 +57,7 @@ public final class BukkitMessages {
     private static final Pattern PLACEHOLDER_MARKER =
             Pattern.compile("@wgarg:([A-Za-z][A-Za-z0-9]*):([A-Za-z0-9_-]*)(?::(component))?@");
     private static final Pattern MESSAGE_TOKEN = Pattern.compile("@wg:([A-Za-z0-9]+)@");
+    private static final Base64.Encoder PLACEHOLDER_ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final int TITLE_DELIVERY = 1;
     private static final int ACTION_BAR_DELIVERY = 2;
 
@@ -255,17 +256,28 @@ public final class BukkitMessages {
         }
     }
 
-    private static long readCooldown(Object value) {
-        if (value instanceof Number number) {
-            return Math.max(-1, number.longValue());
+    static long readCooldown(Object value) {
+        try {
+            long millis = parseCooldown(value);
+            return millis == -1 ? -1 : Math.clamp(millis, 1000, 60000);
+        } catch (IllegalArgumentException ignored) {
+            return -1;
         }
-        if (value instanceof String string) {
-            try {
-                return Math.max(-1, Long.parseLong(string));
-            } catch (NumberFormatException ignored) {
-            }
+    }
+
+    static boolean isValidCooldown(Object value) {
+        try {
+            return parseCooldown(value) == readCooldown(value);
+        } catch (IllegalArgumentException ignored) {
+            return false;
         }
-        return -1;
+    }
+
+    private static long parseCooldown(Object value) {
+        if (value == null) return -1;
+        if (value instanceof Number number) return number.longValue();
+        if (value instanceof String string) return Long.parseLong(string);
+        throw new IllegalArgumentException();
     }
 
     public List<String> lines(String input) {
@@ -278,15 +290,21 @@ public final class BukkitMessages {
 
     private List<String> render(String input, boolean preserveEmptyLines, Player recipient) {
         if (input == null || input.isEmpty()) return List.of();
+        if (!input.contains("@wg:")) {
+            String value = replacePlaceholder(input, "prefix", prefix);
+            return preserveEmptyLines || !value.isEmpty() ? List.of(value) : List.of();
+        }
 
         List<String> rendered = List.of(input);
         for (int pass = 0; pass < 16; pass++) {
             List<String> previous = rendered;
-            List<String> next = new ArrayList<>(previous.size());
-            for (String source : previous) {
-                next.addAll(expandSource(source, recipient));
+            if (previous.size() == 1) {
+                rendered = expandSource(previous.get(0), recipient);
+            } else {
+                List<String> next = new ArrayList<>(previous.size());
+                for (String source : previous) next.addAll(expandSource(source, recipient));
+                rendered = List.copyOf(next);
             }
-            rendered = List.copyOf(next);
             if (rendered.isEmpty() || rendered.equals(previous)) break;
         }
         List<String> formatted = new ArrayList<>(rendered.size());
@@ -298,8 +316,13 @@ public final class BukkitMessages {
     }
 
     private List<String> expandSource(String source, Player recipient) {
+        if (!source.contains("@wg:")) return List.of(source);
         Map<String, Replacement> available = replacements;
         Matcher matcher = MESSAGE_TOKEN.matcher(source);
+        List<String> direct = directReplacement(matcher, available, recipient);
+        if (direct != null) return direct;
+        matcher.reset();
+        Matcher argumentMatcher = null;
         List<StringBuilder> outputs = new ArrayList<>();
         outputs.add(new StringBuilder(source.length()));
         int cursor = 0;
@@ -309,16 +332,19 @@ public final class BukkitMessages {
             for (StringBuilder output : outputs) output.append(literal);
 
             int argumentEnd = matcher.end();
-            Map<String, String> placeholders = new LinkedHashMap<>();
-            Matcher argumentMatcher = PLACEHOLDER_MARKER.matcher(source);
-            argumentMatcher.region(argumentEnd, source.length());
-            while (argumentMatcher.lookingAt()) {
-                String value = argumentMatcher.group(3) == null
-                        ? MMSupport.escape(decodePlaceholder(argumentMatcher.group(2)))
-                        : MMSupport.componentTag(argumentMatcher.group(2));
-                placeholders.put(argumentMatcher.group(1), value);
-                argumentEnd = argumentMatcher.end();
+            Map<String, String> placeholders = Map.of();
+            if (source.startsWith("@wgarg:", argumentEnd)) {
+                placeholders = new LinkedHashMap<>();
+                if (argumentMatcher == null) argumentMatcher = PLACEHOLDER_MARKER.matcher(source);
                 argumentMatcher.region(argumentEnd, source.length());
+                while (argumentMatcher.lookingAt()) {
+                    String value = argumentMatcher.group(3) == null
+                            ? MMSupport.escape(decodePlaceholder(argumentMatcher.group(2)))
+                            : MMSupport.componentTag(argumentMatcher.group(2));
+                    placeholders.put(argumentMatcher.group(1), value);
+                    argumentEnd = argumentMatcher.end();
+                    argumentMatcher.region(argumentEnd, source.length());
+                }
             }
 
             Replacement replacement = available.get(matcher.group(1));
@@ -328,17 +354,7 @@ public final class BukkitMessages {
                 if (!replacement.worlds.allows(recipient)) return List.of();
                 changed = true;
                 List<String> choices = replacement.messages.isEmpty() ? List.of("") : replacement.messages;
-                List<StringBuilder> expanded = new ArrayList<>(outputs.size() * choices.size());
-                for (StringBuilder output : outputs) {
-                    for (String choice : choices) {
-                        String value = choice;
-                        for (Map.Entry<String, String> placeholder : placeholders.entrySet()) {
-                            value = replacePlaceholder(value, placeholder.getKey(), placeholder.getValue());
-                        }
-                        expanded.add(new StringBuilder(output).append(value));
-                    }
-                }
-                outputs = expanded;
+                outputs = expandChoices(outputs, choices, placeholders);
             }
             cursor = argumentEnd;
             matcher.region(cursor, source.length());
@@ -353,16 +369,47 @@ public final class BukkitMessages {
         return List.copyOf(expanded);
     }
 
+    private static List<String> directReplacement(
+            Matcher matcher, Map<String, Replacement> available, Player recipient) {
+        if (!matcher.matches()) return null;
+        Replacement replacement = available.get(matcher.group(1));
+        if (replacement == null) return null;
+        if (!replacement.worlds.allows(recipient)) return List.of();
+        return replacement.messages.isEmpty() ? List.of("") : replacement.messages;
+    }
+
+    private static List<StringBuilder> expandChoices(
+            List<StringBuilder> outputs, List<String> choices, Map<String, String> placeholders) {
+        if (choices.size() == 1) {
+            String value = replacePlaceholders(choices.get(0), placeholders);
+            for (StringBuilder output : outputs) output.append(value);
+            return outputs;
+        }
+        List<StringBuilder> expanded = new ArrayList<>(outputs.size() * choices.size());
+        for (StringBuilder output : outputs) {
+            for (String choice : choices) {
+                expanded.add(new StringBuilder(output).append(replacePlaceholders(choice, placeholders)));
+            }
+        }
+        return expanded;
+    }
+
+    private static String replacePlaceholders(String text, Map<String, String> placeholders) {
+        for (Map.Entry<String, String> placeholder : placeholders.entrySet()) {
+            text = replacePlaceholder(text, placeholder.getKey(), placeholder.getValue());
+        }
+        return text;
+    }
+
     public static String template(String key, Object... placeholders) {
         if (key == null || key.isEmpty()) return "";
         if ((placeholders.length & 1) != 0) {
             throw new IllegalArgumentException("Placeholders must be provided as key/value pairs");
         }
         StringBuilder output = new StringBuilder(token(key));
-        Base64.Encoder encoder = Base64.getUrlEncoder().withoutPadding();
         for (int i = 0; i < placeholders.length; i += 2) {
             String name = String.valueOf(placeholders[i]);
-            if (!name.matches("[A-Za-z][A-Za-z0-9]*")) {
+            if (!isPlaceholderName(name)) {
                 throw new IllegalArgumentException("Invalid placeholder name: " + name);
             }
             Object value = placeholders[i + 1];
@@ -370,15 +417,29 @@ public final class BukkitMessages {
             if (value instanceof Component component) {
                 output.append(MMSupport.encodeComponent(component)).append(":component");
             } else {
-                output.append(encoder.encodeToString(String.valueOf(value).getBytes(StandardCharsets.UTF_8)));
+                output.append(PLACEHOLDER_ENCODER.encodeToString(String.valueOf(value).getBytes(StandardCharsets.UTF_8)));
             }
             output.append('@');
         }
         return output.toString();
     }
 
+    private static boolean isPlaceholderName(String name) {
+        if (name.isEmpty() || !isAsciiLetter(name.charAt(0))) return false;
+        for (int index = 1; index < name.length(); index++) {
+            char character = name.charAt(index);
+            if (!isAsciiLetter(character) && (character < '0' || character > '9')) return false;
+        }
+        return true;
+    }
+
+    private static boolean isAsciiLetter(char character) {
+        return character >= 'A' && character <= 'Z' || character >= 'a' && character <= 'z';
+    }
+
     public static String replacePlaceholder(String input, String name, Object value) {
         if (input == null || input.isEmpty() || name == null || name.isEmpty()) return input;
+        if (input.indexOf('{') < 0 && input.indexOf('%') < 0) return input;
         String braced = "{" + name + "}";
         String percent = "%" + name + "%";
         String replacement = value == null ? "" : String.valueOf(value);
@@ -511,16 +572,25 @@ public final class BukkitMessages {
     }
 
     private List<Replacement> findDeliveries(String input) {
+        if (!input.contains("@wg:")) return List.of();
         Map<String, Replacement> available = replacements;
-        Map<String, Replacement> found = new LinkedHashMap<>();
+        Replacement first = null;
+        List<Replacement> found = null;
         Matcher matcher = MESSAGE_TOKEN.matcher(input);
         while (matcher.find()) {
             Replacement replacement = available.get(matcher.group(1));
-            if (replacement != null) {
-                found.putIfAbsent(replacement.key, replacement);
+            if (replacement == null || replacement == first) continue;
+            if (first == null) {
+                first = replacement;
+            } else {
+                if (found == null) {
+                    found = new ArrayList<>();
+                    found.add(first);
+                }
+                if (!found.contains(replacement)) found.add(replacement);
             }
         }
-        return List.copyOf(found.values());
+        return found != null ? List.copyOf(found) : first == null ? List.of() : List.of(first);
     }
 
     private boolean isCoolingDown(Player player, List<Replacement> deliveries) {

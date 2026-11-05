@@ -1,0 +1,150 @@
+# Разрушение блоков настраивается отдельно от урона. Отбрасывание и исходный расчёт урона остаются у ядра.
+# Запреты WorldGuard и игровые правила мира продолжают действовать. Новые чанки ради взрыва не загружаются.
+settings:
+  enable: false
+  # Верхняя граница мощности разрушения: от 1 до 32. Это сила взрыва, а не точный радиус кратера в блоках.
+  maximumPower: 32
+  fire:
+    # Разрешать огонь после взрывов. false запрещает его для всех источников, включая кровати и якоря возрождения.
+    enable: false
+
+  types:
+    tnt:
+      enable: true
+      power:
+        # multiplier умножает силу обычного взрыва; fixed задаёт её напрямую.
+        mode: multiplier
+        # 1.5 увеличивает силу разрушения на 50%. Обычная сила TNT равна 4.
+        value: 1.5
+      damage:
+        # Множитель урона именно взрыва: 1 сохраняет прежний урон, 0 отключает его, 0.5 уменьшает вдвое.
+        multiplier: 1.0
+        # Ограничение урона до применения брони и эффектов: -1 отключает ограничение. 2 единицы равны одному сердцу.
+        maximum: -1.0
+      items:
+        damage:
+          # Может ли этот взрыв повреждать лежащие предметы. false сохраняет выпавшие ресурсы, не меняя разрушение территории и урон игрокам.
+          # При true дополнительно учитываются blockExplosionItemDamage в config.yml и остальные запреты WorldGuard.
+          enable: false
+    tntMinecart:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    creeper:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    chargedCreeper:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    # Взрыв при появлении визера. Разрушение телом не относится к взрывам.
+    wither:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    # Черепа визера. Урон прямого попадания и эффект иссушения не изменяются этим модулем.
+    witherSkull:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.5
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    fireball:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    endCrystal:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+        # Исходная сила для типов без предварительного события взрыва. При её изменении в ядре укажите то же значение здесь.
+        basePower: 6.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    bed:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+        basePower: 5.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    respawnAnchor:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+        basePower: 5.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+    other:
+      enable: true
+      power:
+        mode: multiplier
+        value: 1.0
+        basePower: 4.0
+      damage:
+        multiplier: 1.0
+        maximum: -1.0
+      items:
+        damage:
+          enable: false
+
+  # Переопределения для точных имён миров. Пропущенные настройки наследуются из settings.
+  # Например: settings.worlds.spawn.enable: false отключит модуль в мире spawn.
+  # Можно изменить одно значение: settings.worlds.world.types.tnt.power.value: 2.0.
+  worlds: {}

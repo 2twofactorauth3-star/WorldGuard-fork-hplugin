@@ -182,6 +182,11 @@ public class RegionResultSet extends AbstractRegionSet {
         return flagValueCalculator.queryAllValues(subject, flag);
     }
 
+    @Nullable
+    public State queryExplicitState(@Nullable RegionAssociable subject, StateFlag flag) {
+        return flagValueCalculator.queryExplicitState(subject, flag);
+    }
+
     @Override
     @Nullable
     public <V, K> V queryMapValue(@Nullable RegionAssociable subject, MapFlag<K, V> flag, K key) {

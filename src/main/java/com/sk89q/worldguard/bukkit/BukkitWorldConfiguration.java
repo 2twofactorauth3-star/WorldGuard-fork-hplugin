@@ -111,6 +111,8 @@ public class BukkitWorldConfiguration extends YamlWorldConfiguration {
         blockTNTExplosions = blockTNTExplosionsSetting.enable;
         blockTNTBlockDamageSetting = mechanic("ignition.blockTntBlockDamage");
         blockTNTBlockDamage = blockTNTBlockDamageSetting.enable;
+        blockProjectileTntIgnition = mechanic("ignition.blockProjectileTntIgnition", true, 2);
+        blockExplosionItemDamage = mechanic("ignition.blockExplosionItemDamage", true, 3);
         blockLighterSetting = mechanic("ignition.blockLighter");
         blockLighter = blockLighterSetting.enable;
 
@@ -265,14 +267,18 @@ public class BukkitWorldConfiguration extends YamlWorldConfiguration {
     }
 
     private WorldMechanicSetting mechanic(String path) {
-        int mode = getInt(path + ".mode", WorldMechanicSetting.Mode.EVERYWHERE.configValue);
+        return mechanic(path, false, WorldMechanicSetting.Mode.EVERYWHERE.configValue);
+    }
+
+    private WorldMechanicSetting mechanic(String path, boolean defaultEnabled, int defaultMode) {
+        int mode = getInt(path + ".mode", defaultMode);
         if (!WorldMechanicSetting.Mode.isValidConfigValue(mode)) {
             plugin.getLogger().warning("@wglog:configInvalidMechanicMode@" + mode
                     + "@wglog:configAtPath@" + path + "@wglog:configForWorld@" + worldName);
             mode = WorldMechanicSetting.Mode.EVERYWHERE.configValue;
         }
         return new WorldMechanicSetting(
-                getBoolean(path + ".enable", false),
+                getBoolean(path + ".enable", defaultEnabled),
                 mode);
     }
 

@@ -270,7 +270,7 @@ public class QueryCache {
         }
 
         private ApplicableRegionSet compute(RegionManager manager, Location location, QueryOption option) {
-            BlockVector3 point = location.toVector().toBlockPoint();
+            BlockVector3 point = BlockVector3.at(location.getBlockX(), location.getBlockY(), location.getBlockZ());
             QueryBounds bounds = new QueryBounds();
             ApplicableRegionSet result = manager.getApplicableRegions(point, option, bounds);
             cell = bounds.snapshot();
@@ -281,11 +281,18 @@ public class QueryCache {
             if (none == null) {
                 return compute(manager, location, QueryOption.COMPUTE_PARENTS);
             }
-            Set<ProtectedRegion> regions = new HashSet<>(none.getRegions());
+            Set<ProtectedRegion> applicable = none.getRegions();
+            Set<ProtectedRegion> regions = null;
             for (ProtectedRegion region : none) {
-                for (ProtectedRegion parent = region.getParent(); parent != null; parent = parent.getParent()) regions.add(parent);
+                for (ProtectedRegion parent = region.getParent(); parent != null; parent = parent.getParent()) {
+                    if (applicable.contains(parent)) continue;
+                    if (regions == null) regions = new HashSet<>(applicable);
+                    regions.add(parent);
+                }
             }
-            return new RegionResultSet(regions, manager.getRegion(ProtectedRegion.GLOBAL_REGION));
+            if (regions == null && sorted != null) return sorted;
+            return new RegionResultSet(regions == null ? applicable : regions,
+                    manager.getRegion(ProtectedRegion.GLOBAL_REGION));
         }
     }
 }

@@ -4,6 +4,10 @@
 #
 
 logs:
+  unableLoadExplosions:
+    message: 'Не удалось загрузить explosions.yml; продолжают действовать последние корректные настройки.'
+  explosionTerrainFailed:
+    message: 'Не удалось настроить разрушение взрывом; сохранён исходный список блоков.'
   configInvalidMessageWorlds:
     message: 'Некорректный фильтр миров сообщения: укажите blacklist/whitelist и строку либо список миров в '
   placeholderIntegrationFailed:
@@ -187,7 +191,7 @@ logs:
   configInvalidMessageMode:
     message: 'Некорректный режим сообщения по пути '
   configInvalidCooldown:
-    message: 'Некорректная задержка сообщения по пути '
+    message: 'Некорректная задержка сообщения (ожидается -1 или 1000–60000 мс) по пути '
   configActionbarMultipleLinesRejected:
     message: 'У actionbar несколько строк при включённом режиме отклонения по пути '
   configInvalidActionbarMultipleLinesMode:

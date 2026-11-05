@@ -241,6 +241,16 @@ public class FlagValueCalculator {
 
     @Nullable
     private State queryStateValue(@Nullable RegionAssociable subject, StateFlag flag) {
+        return queryStateValue(subject, flag, true);
+    }
+
+    @Nullable
+    public State queryExplicitState(@Nullable RegionAssociable subject, StateFlag flag) {
+        return queryStateValue(subject, flag, false);
+    }
+
+    @Nullable
+    private State queryStateValue(@Nullable RegionAssociable subject, StateFlag flag, boolean useDefault) {
         checkNotNull(flag);
         validateSubject(subject, flag);
 
@@ -288,7 +298,7 @@ public class FlagValueCalculator {
             }
         }
 
-        return found ? combined : defaultStateValue(subject, flag);
+        return found ? combined : useDefault ? defaultStateValue(subject, flag) : null;
     }
 
     @Nullable

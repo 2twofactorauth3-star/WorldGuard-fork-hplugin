@@ -114,9 +114,11 @@ public class BukkitSessionManager extends AbstractSessionManager implements Runn
         RegionManager manager = ((BukkitRegionContainer) WorldGuard.getInstance().getPlatform()
                 .getRegionContainer()).get(player.getWorld());
         boolean tickFlags = manager != null && manager.hasAnyFlag(TICK_FLAGS);
-        if (!tickFlags && !customHandlersRegistered()) return;
+        boolean custom = customHandlersRegistered();
         LocalPlayer localPlayer = WorldGuardPlugin.inst().wrapPlayer(player);
-        Session session = get(localPlayer);
+        Session session = tickFlags || custom ? get(localPlayer) : getIfPresent(localPlayer);
+        if (session == null) return;
+        session.refreshBoundaryFlags(localPlayer, manager);
         if (tickFlags || session.hasCustomTickHandlers()) session.tick(localPlayer);
     }
 

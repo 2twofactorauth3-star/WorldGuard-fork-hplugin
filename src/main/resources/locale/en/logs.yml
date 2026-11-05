@@ -4,6 +4,10 @@
 #
 
 logs:
+  unableLoadExplosions:
+    message: 'Could not load explosions.yml; the last valid settings remain active.'
+  explosionTerrainFailed:
+    message: 'Could not adjust explosion terrain; the original block list is retained.'
   configInvalidMessageWorlds:
     message: 'Invalid message world filter; use blacklist/whitelist and a String or StringList at '
   placeholderIntegrationFailed:
@@ -189,7 +193,7 @@ logs:
   configInvalidMessageMode:
     message: 'Invalid message mode at '
   configInvalidCooldown:
-    message: 'Invalid message cooldown at '
+    message: 'Invalid message cooldown (expected -1 or 1000–60000 ms) at '
   configActionbarMultipleLinesRejected:
     message: 'Action bar message has multiple lines while rejection mode is enabled at '
   configInvalidActionbarMultipleLinesMode:

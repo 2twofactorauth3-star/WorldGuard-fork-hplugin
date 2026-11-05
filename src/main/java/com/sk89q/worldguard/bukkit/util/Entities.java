@@ -60,6 +60,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public final class Entities {
+    private static final boolean[] BOAT_TYPES = boatTypes();
 
     private Entities() {
     }
@@ -122,9 +123,18 @@ public final class Entities {
      * @return true if the type is a Boat type
      */
     public static boolean isBoat(EntityType type) {
-        String name = type.name();
-        return name.equals("BOAT") || name.equals("CHEST_BOAT")
-                || name.endsWith("_BOAT") || name.endsWith("_RAFT");
+        return BOAT_TYPES[type.ordinal()];
+    }
+
+    private static boolean[] boatTypes() {
+        EntityType[] types = EntityType.values();
+        boolean[] boats = new boolean[types.length];
+        for (EntityType type : types) {
+            String name = type.name();
+            boats[type.ordinal()] = name.equals("BOAT") || name.equals("CHEST_BOAT")
+                    || name.endsWith("_BOAT") || name.endsWith("_RAFT");
+        }
+        return boats;
     }
 
     /**

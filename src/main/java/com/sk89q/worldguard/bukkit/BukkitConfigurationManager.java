@@ -63,6 +63,7 @@ public class BukkitConfigurationManager extends YamlConfigurationManager {
         plugin.getMessages().load();
         plugin.getRegionDefaults().load();
         plugin.getTerritoryNotifications().load();
+        if (plugin.getExplosions() != null) plugin.getExplosions().load();
         super.load();
     }
 

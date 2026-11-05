@@ -52,11 +52,16 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.Event;
 import org.bukkit.event.Event.Result;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
@@ -64,6 +69,7 @@ import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 import org.bukkit.event.vehicle.VehicleExitEvent;
+import org.bukkit.inventory.EntityEquipment;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -218,6 +224,11 @@ public class RegionProtectionListener extends AbstractListener {
         if (!event.isCancelled()) {
             final RegionAssociable associable = createRegionAssociable(event.getCause());
 
+            if (isProjectileTntIgnition(event)) {
+                event.filter(target -> target == null || canIgniteTntWithProjectile(event, target, associable, query));
+                return;
+            }
+
             event.filter((Location target) -> {
                 if (target == null) return true;
                 boolean canBreak;
@@ -243,6 +254,21 @@ public class RegionProtectionListener extends AbstractListener {
                 return true;
             });
         }
+    }
+
+    private static boolean isProjectileTntIgnition(BreakBlockEvent event) {
+        return event.getOriginalEvent() instanceof EntityChangeBlockEvent change
+                && change.getBlock().getType() == Material.TNT
+                && change.getTo() == Material.AIR
+                && change.getEntity() instanceof Projectile projectile
+                && projectile.getFireTicks() > 0;
+    }
+
+    private boolean canIgniteTntWithProjectile(
+            BreakBlockEvent event, Location target, RegionAssociable associable, RegionQuery query) {
+        return !blocksMechanic(getWorldConfig(target.getWorld()).blockProjectileTntIgnition, target, associable)
+                && query.queryState(BukkitAdapter.adapt(target), associable,
+                        combine(event, Flags.TNT, Flags.INTERACT)) != State.DENY;
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -485,12 +511,30 @@ public class RegionProtectionListener extends AbstractListener {
         boolean pvp = event.getEntity() instanceof Player && playerAttacker != null && !playerAttacker.equals(event.getEntity());
         if (isWhitelisted(event.getCause(), event.getWorld(), pvp)) return;
 
-        String deniedAction = deniedDamageAction(
-                event, target, associable, query, playerAttacker, pvp);
+        String deniedAction = deniedMaceAction(event, target, associable, query);
+        if (deniedAction == null) {
+            deniedAction = deniedDamageAction(event, target, associable, query, playerAttacker, pvp);
+        }
         if (deniedAction != null) {
             tellErrorMessage(event, event.getCause(), event.getTarget(), deniedAction);
             event.setCancelled(true);
         }
+    }
+
+    @Nullable
+    private static String deniedMaceAction(
+            DamageEntityEvent event,
+            com.sk89q.worldedit.util.Location target,
+            RegionAssociable associable,
+            RegionQuery query) {
+        if (!(event.getOriginalEvent() instanceof EntityDamageByEntityEvent damage)) return null;
+        if (damage.getCause() != DamageCause.ENTITY_ATTACK && damage.getCause() != DamageCause.ENTITY_SWEEP_ATTACK) return null;
+        if (!(damage.getDamager() instanceof LivingEntity attacker)) return null;
+        EntityEquipment equipment = attacker.getEquipment();
+        if (equipment == null || equipment.getItemInMainHand().getType() != Material.MACE) return null;
+        boolean allowed = query.testState(target, associable, Flags.MACE)
+                && query.testState(BukkitAdapter.adapt(attacker.getLocation()), associable, Flags.MACE);
+        return allowed ? null : "@wg:protectionActionMace@";
     }
 
     @Nullable

@@ -31,6 +31,7 @@ import com.sk89q.worldguard.protection.ApplicableRegionSet;
 import com.sk89q.worldguard.protection.RegionResultSet;
 import com.sk89q.worldguard.protection.flags.StateFlag.State;
 import com.sk89q.worldguard.protection.flags.Flags;
+import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.sk89q.worldguard.protection.regions.RegionQuery;
 import com.sk89q.worldguard.protection.regions.QueryCache;
@@ -63,6 +64,9 @@ public class Session {
     private final HashMap<Class<?>, Handler> handlers = Maps.newLinkedHashMap();
     private volatile Handler[] handlerArray = NO_HANDLERS;
     private volatile CallbackSet callbacks = CallbackSet.EMPTY;
+    private CallbackSet continuousCallbacks;
+    private ApplicableRegionSet continuousRegions;
+    private Handler[] continuousHandlers = NO_HANDLERS;
     private Location lastValid;
     private Set<ProtectedRegion> lastRegionSet;
     private ApplicableRegionSet lastApplicableRegionSet;
@@ -72,6 +76,8 @@ public class Session {
     private long boundaryFlagsRevision;
     private long boundaryStructureRevision;
     private boolean boundaryInitialized;
+    private RegionManager boundaryManager;
+    private long boundaryQueryRevision = -1;
     private volatile World bypassWorld;
     private volatile boolean bypassValue;
     private volatile long bypassExpiresAt;
@@ -126,6 +132,7 @@ public class Session {
         callbacks = new CallbackSet(movement.toArray(Handler[]::new), boundary.toArray(Handler[]::new),
                 continuous.toArray(Handler[]::new), ticking.toArray(Handler[]::new),
                 invincibility.toArray(Handler[]::new), customTick);
+        clearContinuousHandlers();
     }
 
     public boolean hasCustomTickHandlers() {
@@ -164,6 +171,7 @@ public class Session {
      * @param player The player
      */
     public void initialize(LocalPlayer player) {
+        clearContinuousHandlers();
         Location location = player.getLocation();
         ApplicableRegionSet set = query.getApplicableRegions(location);
 
@@ -270,8 +278,22 @@ public class Session {
      * @param player The player
      */
     public void resetState(LocalPlayer player) {
+        if (lastValid != null) {
+            uninitialize(player);
+        }
         initialize(player);
         needRefresh = true;
+    }
+
+    public void refreshBoundaryFlags(LocalPlayer player, @Nullable RegionManager regionManager) {
+        long queryRevision = regionManager == null ? -1 : regionManager.getQueryRevision();
+        if (boundaryManager != regionManager || boundaryQueryRevision != queryRevision
+                || boundaryFlagsRevision != ProtectedRegion.flagRevision()
+                || boundaryStructureRevision != ProtectedRegion.structureRevision()) {
+            testMoveTo(player, player.getLocation(), MoveType.OTHER_NON_CANCELLABLE, true);
+            boundaryManager = regionManager;
+            boundaryQueryRevision = queryRevision;
+        }
     }
 
     /**
@@ -332,7 +354,7 @@ public class Session {
                     || boundaryStructureRevision != structureRevision || lastApplicableRegionSet != toSet
                     || custom && !boundaryInitialized;
             if ((!unchanged || custom || refresh)
-                    && !testBoundaryHandlers(active, player, to, toSet, moveType, unchanged, refresh)) return lastValid;
+                    && !testBoundaryHandlers(active, player, to, toSet, toRegions, moveType, unchanged, refresh)) return lastValid;
 
             lastValid = to;
             lastRegionSet = toRegions;
@@ -367,15 +389,41 @@ public class Session {
     }
 
     private boolean testBoundaryHandlers(CallbackSet active, LocalPlayer player, Location to,
-                                         ApplicableRegionSet regions, MoveType moveType, boolean unchanged, boolean refresh) {
-        Set<ProtectedRegion> entered = unchanged ? Collections.emptySet() : Sets.difference(regions.getRegions(), lastRegionSet);
-        Set<ProtectedRegion> exited = unchanged ? Collections.emptySet() : Sets.difference(lastRegionSet, regions.getRegions());
-        for (Handler handler : unchanged && !refresh ? active.continuous : active.boundary) {
-            if (unchanged && !refresh && canSkipBoundary(handler, regions)) continue;
+                                         ApplicableRegionSet regions, Set<ProtectedRegion> toRegions,
+                                         MoveType moveType, boolean unchanged, boolean refresh) {
+        Handler[] handlers;
+        if (unchanged && !refresh) {
+            handlers = continuousHandlers(active, regions);
+        } else {
+            clearContinuousHandlers();
+            handlers = active.boundary;
+        }
+        Set<ProtectedRegion> entered = unchanged ? Collections.emptySet() : Sets.difference(toRegions, lastRegionSet);
+        Set<ProtectedRegion> exited = unchanged ? Collections.emptySet() : Sets.difference(lastRegionSet, toRegions);
+        for (Handler handler : handlers) {
             if (!handler.onCrossBoundary(player, lastValid, to, regions, entered, exited, moveType)
                     && moveType.isCancellable()) return false;
         }
         return true;
+    }
+
+    private Handler[] continuousHandlers(CallbackSet active, ApplicableRegionSet regions) {
+        if (continuousCallbacks == active && continuousRegions == regions) return continuousHandlers;
+        ArrayList<Handler> selected = new ArrayList<>(active.continuous.length);
+        for (Handler handler : active.continuous) {
+            if (!canSkipBoundary(handler, regions)) selected.add(handler);
+        }
+        continuousHandlers = selected.size() == active.continuous.length
+                ? active.continuous : selected.toArray(NO_HANDLERS);
+        continuousCallbacks = active;
+        continuousRegions = regions;
+        return continuousHandlers;
+    }
+
+    private void clearContinuousHandlers() {
+        continuousCallbacks = null;
+        continuousRegions = null;
+        continuousHandlers = NO_HANDLERS;
     }
 
     @SuppressWarnings("deprecation")

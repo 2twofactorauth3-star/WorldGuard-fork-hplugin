@@ -26,6 +26,7 @@ import com.sk89q.worldguard.bukkit.BukkitRegionContainer;
 import com.sk89q.worldguard.bukkit.WorldGuardPlugin;
 import com.sk89q.worldguard.bukkit.session.BukkitSessionManager;
 import com.sk89q.worldguard.bukkit.util.Entities;
+import com.sk89q.worldguard.internal.platform.WorldGuardPlatform;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.ApplicableRegionSet;
@@ -178,15 +179,17 @@ public class PlayerMoveListener extends AbstractListener {
         }
 
         final Player player = event.getPlayer();
-        getPlugin().requestTerritoryUpdate(player);
-        BukkitRegionContainer container = (BukkitRegionContainer) WorldGuard.getInstance().getPlatform().getRegionContainer();
+        WorldGuardPlugin plugin = getPlugin();
+        WorldGuardPlatform platform = WorldGuard.getInstance().getPlatform();
+        plugin.requestTerritoryUpdate(player);
+        BukkitRegionContainer container = (BukkitRegionContainer) platform.getRegionContainer();
         RegionManager regionManager = container.get(player.getWorld());
         if (!requiresMovementQuery(player, regionManager)) {
             return;
         }
-        LocalPlayer localPlayer = getPlugin().wrapPlayer(player);
+        LocalPlayer localPlayer = plugin.wrapPlayer(player);
 
-        Session session = WorldGuard.getInstance().getPlatform().getSessionManager().get(localPlayer);
+        Session session = platform.getSessionManager().get(localPlayer);
         MoveType moveType = MoveType.MOVE;
         if (player.isGliding()) {
             moveType = MoveType.GLIDE;
@@ -231,21 +234,21 @@ public class PlayerMoveListener extends AbstractListener {
 
                 Location delayedDismountLocation = override.clone().add(0, 1, 0);
                 Runnable task = () -> teleport(player, delayedDismountLocation);
-                if (getPlugin().isFolia()) {
-                    player.getScheduler().runDelayed(getPlugin(), new Consumer() {
+                if (plugin.isFolia()) {
+                    player.getScheduler().runDelayed(plugin, new Consumer() {
                         @Override
                         public void accept(Object ignored) {
                             task.run();
                         }
                     }, null, 1);
                 } else {
-                    Bukkit.getScheduler().runTaskLater(getPlugin(), task, 1);
+                    Bukkit.getScheduler().runTaskLater(plugin, task, 1);
                 }
             }
         }
 
         if (weLocation == null) {
-            getPlugin().cacheTerritoryRegions(player, to, regionManager, session.getLastApplicableRegionSet());
+            plugin.cacheTerritoryRegions(player, to, regionManager, session.getLastApplicableRegionSet());
             enforceFlightFlags(player, localPlayer, session.getLastApplicableRegionSet());
         }
     }

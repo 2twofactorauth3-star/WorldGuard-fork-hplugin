@@ -1,7 +1,8 @@
 #
 # WorldGuard player messages. Territory notification texts are configured in territoryNotifications.yml.
 # mode: message sends lines to chat; actionbar uses one line; title uses title and optional subtitle lines.
-# cooldownMillis suppresses repeated sends to the same player for this message; -1 disables cooldown.
+# cooldownMillis suppresses repeated sends to the same player: 1000 to 60000 ms; -1 or an omitted value disables cooldown.
+# Out-of-range cooldownMillis values are clamped to these limits.
 # Empty message values send nothing. MiniMessage is required.
 #
 # Optional worlds: type is blacklist/whitelist; list accepts a world name or a list. "*" matches all worlds. Omit worlds for no restriction.
@@ -321,243 +322,259 @@ messages:
 
   entryDenied:
     mode: message
-    cooldownMillis: 500
+    cooldownMillis: 1000
     message:
       - '{prefix} You cannot <#FDBE00>enter<white> this area'
 
   exitDenied:
     mode: message
-    cooldownMillis: 500
+    cooldownMillis: 1000
     message:
       - '{prefix} You cannot <#FDBE00>leave<white> this area'
 
   protection:
     denied:
+      mace:
+        worlds:
+          type: blacklist
+          list: '*'
+        mode: message
+        cooldownMillis: 1000
+        message:
+          - '{prefix} You cannot use a <#FDBE00>mace<white> here'
       chat:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>send chat messages<white> here'
+          - '{prefix} You cannot <#FDBE00>send chat messages<white> here'
       placeFire:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>start<white> fires here'
+          - '{prefix} You cannot <#FDBE00>start<white> fires here'
       useFrostwalker:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>use<white> Frost Walker here'
+          - '{prefix} You cannot <#FDBE00>use<white> Frost Walker here'
       placeBlock:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>place<white> this block here'
+          - '{prefix} You cannot <#FDBE00>place<white> this block here'
       useDynamite:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>use<white> dynamite here'
+          - '{prefix} You cannot <#FDBE00>use<white> dynamite here'
       breakBlock:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>break<white> this block here'
+          - '{prefix} You cannot <#FDBE00>break<white> this block here'
       use:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>use<white> this here'
+          - '{prefix} You cannot <#FDBE00>use<white> this here'
       open:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>open<white> this here'
+          - '{prefix} You cannot <#FDBE00>open<white> this here'
       take:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>take<white> this here'
+          - '{prefix} You cannot <#FDBE00>take<white> this here'
       sleep:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>sleep'
+          - '{prefix} You cannot <#FDBE00>sleep'
       useAnchors:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>use<white> respawn anchors here'
+          - '{prefix} You cannot <#FDBE00>use<white> respawn anchors here'
       useExplosives:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>use<white> explosives here'
+          - '{prefix} You cannot <#FDBE00>use<white> explosives here'
       placeVehicles:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>place<white> vehicles here'
+          - '{prefix} You cannot <#FDBE00>place<white> vehicles here'
       dropItems:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>drop<white> items here'
+          - '{prefix} You cannot <#FDBE00>drop<white> items here'
       dropXp:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>drop<white> experience here'
+          - '{prefix} You cannot <#FDBE00>drop<white> experience here'
       useLingeringPotions:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>use<white> lingering potions here'
+          - '{prefix} You cannot <#FDBE00>use<white> lingering potions here'
       placeThings:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>place<white> objects here'
+          - '{prefix} You cannot <#FDBE00>place<white> objects here'
       breakVehicles:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>break<white> vehicles here'
+          - '{prefix} You cannot <#FDBE00>break<white> vehicles here'
       pickupItems:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>pick up<white> items here'
+          - '{prefix} You cannot <#FDBE00>pick up<white> items here'
       breakThings:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>break<white> objects here'
+          - '{prefix} You cannot <#FDBE00>break<white> objects here'
       change:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>change<white> this here'
+          - '{prefix} You cannot <#FDBE00>change<white> this here'
       ride:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>ride<white> this here'
+          - '{prefix} You cannot <#FDBE00>ride<white> this here'
       hit:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>hit<white> this here'
+          - '{prefix} You cannot <#FDBE00>hit<white> this here'
       pvp:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>fight<white> other players here'
+          - '{prefix} You cannot <#FDBE00>fight<white> other players here'
       damage:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>damage<white> this here'
+          - '{prefix} You cannot <#FDBE00>damage<white> this here'
       harm:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>harm<white> this here'
+          - '{prefix} You cannot <#FDBE00>harm<white> this here'
       createPortals:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>create<white> portals here'
+          - '{prefix} You cannot <#FDBE00>create<white> portals here'
       useCommand:
         worlds:
           type: blacklist
           list: '*'
-        mode: actionbar
-        cooldownMillis: 500
+        mode: message
+        cooldownMillis: 1000
         message:
-          - 'You cannot <#FDBE00>use<white> command <#FDBE00>{command}'
+          - '{prefix} You cannot <#FDBE00>use<white> command <#FDBE00>{command}'
     action:
+      mace:
+        worlds:
+          type: blacklist
+          list: '*'
+        mode: message
+        cooldownMillis: -1
+        message:
+          - 'use a mace'
       chat:
         worlds:
           type: blacklist

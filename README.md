@@ -46,6 +46,8 @@ Spigot and Minecraft versions below 1.21 are intentionally unsupported.
 - Folia-aware scheduling
 - Optimized session, query, and chunk caches
 - Optimized per-world block and item blacklist with deny, allow, notify, log, tell, kick, and ban actions
+- Optional explosion power, damage, fire, and dropped-item rules per source and world
+- Flaming-projectile TNT ignition rules and a separate `mace` region flag
 - Anonymous bStats metrics under service ID `34427`
 
 ### Commands
@@ -81,6 +83,7 @@ The main command is `/region`; aliases are `/rg` and `/regions`.
 - `locale.yml` — active locale
 - `config.yml` — global protection, particles, limits, and claim behavior
 - `configWorld.yml` — per-world settings
+- `explosions.yml` — optional explosion settings, disabled by default
 - `regionDefaults.yml` — defaults for new, existing, and global regions
 - `messages.yml` — player-facing messages
 - `logs.yml` — console and diagnostic messages
@@ -89,6 +92,8 @@ The main command is `/region`; aliases are `/rg` and `/regions`.
 On the first launch, set `locale: "en"` or `locale: "ru"` in `plugins/WorldGuard/locale.yml` and restart the server. Until then, WorldGuard remains enabled in API-compatible waiting mode, while region protection and gameplay listeners stay inactive.
 
 `regionDefaults.yml` supports a `*` fallback and named world sections such as `spawn`. Message values accept either one string or a list of strings.
+
+`explosions.yml` separates terrain destruction power from entity damage. After enabling the module, the bundled profiles multiply TNT, TNT minecart, creeper, and wither destruction power by 1.5 while keeping explosion damage unchanged. Profiles inherit from `settings.types` and can be overridden under `settings.worlds`. Existing WorldGuard restrictions and world game rules still apply. Dropped-item protection is also available independently through `ignition.blockExplosionItemDamage` in the main and world configurations.
 
 ### Build
 
@@ -155,6 +160,8 @@ Spigot и версии Minecraft ниже 1.21 намеренно не подд�
 - Поддержка планировщика Folia
 - Оптимизированные кэши сессий, запросов и чанков
 - Оптимизированный blacklist блоков и предметов для каждого мира с действиями deny, allow, notify, log, tell, kick и ban
+- Отдельная настройка силы взрывов, урона, огня и защиты выпавших предметов по источникам и мирам
+- Правила поджигания TNT горящими снарядами и отдельный флаг региона `mace`
 - Анонимная статистика bStats с ID `34427`
 
 ### Команды
@@ -190,6 +197,7 @@ Spigot и версии Minecraft ниже 1.21 намеренно не подд�
 - `locale.yml` — выбор языка
 - `config.yml` — защита, частицы, лимиты и создание регионов
 - `configWorld.yml` — настройки отдельных миров
+- `explosions.yml` — дополнительные настройки взрывов; модуль по умолчанию выключен
 - `regionDefaults.yml` — стандарты новых, существующих и глобальных регионов
 - `messages.yml` — сообщения игрокам
 - `logs.yml` — сообщения консоли и диагностики
@@ -198,6 +206,8 @@ Spigot и версии Minecraft ниже 1.21 намеренно не подд�
 При первом запуске укажите `locale: "ru"` или `locale: "en"` в `plugins/WorldGuard/locale.yml` и перезапустите сервер. До выбора языка WorldGuard остаётся включённым в совместимом с API режиме ожидания, но защита регионов и игровые слушатели не работают.
 
 В `regionDefaults.yml` ключ `*` задаёт общий шаблон, а секции вроде `spawn` переопределяют его для конкретного мира. Сообщения поддерживают одну строку и список строк.
+
+В `explosions.yml` сила разрушения территории настраивается отдельно от урона сущностям. После включения модуля стандартные профили увеличивают силу разрушения TNT, вагонеток с TNT, криперов и визера в 1,5 раза, сохраняя прежний урон взрыва. Общие профили задаются в `settings.types`, переопределения миров — в `settings.worlds`. Запреты WorldGuard и игровые правила мира сохраняют силу. Защиту выпавших предметов можно независимо настроить через `ignition.blockExplosionItemDamage` в главном и мировом конфигах.
 
 ### Сборка
 

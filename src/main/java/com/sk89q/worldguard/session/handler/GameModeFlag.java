@@ -58,6 +58,7 @@ public class GameModeFlag extends FlagValueChangeHandler<GameMode> {
 
     private void updateGameMode(LocalPlayer player, @Nullable GameMode newValue, World world) {
         if (!getSession().getManager().hasBypass(player, world) && newValue != null) {
+            setGameMode = newValue;
             if (player.getGameMode() != newValue) {
                 if (originalGameMode == null) {
                     originalGameMode = player.getGameMode();
@@ -67,6 +68,7 @@ public class GameModeFlag extends FlagValueChangeHandler<GameMode> {
                 originalGameMode = WorldGuard.getInstance().getPlatform().getDefaultGameMode();
             }
         } else {
+            setGameMode = null;
             if (originalGameMode != null) {
                 GameMode mode = originalGameMode;
                 originalGameMode = null;

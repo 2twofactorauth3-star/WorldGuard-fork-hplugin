@@ -102,6 +102,7 @@ public class WorldGuardPlugin extends JavaPlugin {
     private BukkitLocaleManager localeManager;
     private BukkitRegionDefaults regionDefaults;
     private TerritoryNotifications territoryNotifications;
+    private Explosions explosions;
     private final ConcurrentMap<UUID, BukkitPlayer> playerWrappers = new ConcurrentHashMap<>();
     private final Set<UUID> claimExpansionDisabled = ConcurrentHashMap.newKeySet();
     private SelectionLimitTracker selectionLimitTracker;
@@ -223,6 +224,7 @@ public class WorldGuardPlugin extends JavaPlugin {
         regionDefaults = new BukkitRegionDefaults(this);
         messages = new BukkitMessages(this);
         territoryNotifications = new TerritoryNotifications(this);
+        explosions = new Explosions(this);
 
         // Catch bad things being done by naughty plugins that include WorldGuard's classes
         ClassSourceValidator verifier = new ClassSourceValidator(this);
@@ -260,6 +262,7 @@ public class WorldGuardPlugin extends JavaPlugin {
         new SelectionVisualizer(this).start();
 
         // Register events
+        getServer().getPluginManager().registerEvents(explosions, this);
         getServer().getPluginManager().registerEvents(sessionManager, this);
         (new WorldGuardPlayerListener(this)).registerEvents();
         (new WorldGuardBlockListener(this)).registerEvents();
@@ -320,6 +323,7 @@ public class WorldGuardPlugin extends JavaPlugin {
             metrics = null;
         }
         if (territoryNotifications != null) territoryNotifications.close();
+        if (explosions != null) explosions.close();
         try {
             WorldGuard.getInstance().disable();
         } finally {
@@ -558,6 +562,10 @@ public class WorldGuardPlugin extends JavaPlugin {
 
     TerritoryNotifications getTerritoryNotifications() {
         return territoryNotifications;
+    }
+
+    Explosions getExplosions() {
+        return explosions;
     }
 
     public void requestTerritoryUpdate(Player player) {
