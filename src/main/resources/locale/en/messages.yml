@@ -7,6 +7,11 @@
 #
 # Optional worlds: type is blacklist/whitelist; list accepts a world name or a list. "*" matches all worlds. Omit worlds for no restriction.
 messages:
+  spawnPortalUnavailable:
+    mode: message
+    cooldownMillis: 5000
+    message:
+      - '{prefix} <#FF7581>No safe portal exit is available. Please contact an administrator.'
   notifyEnteredRegions:
     mode: message
     cooldownMillis: -1

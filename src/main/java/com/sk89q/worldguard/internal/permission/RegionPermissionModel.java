@@ -25,6 +25,7 @@ import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.protection.flags.Flag;
+import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 
 import javax.annotation.Nullable;
@@ -136,12 +137,14 @@ public class RegionPermissionModel extends AbstractPermissionModel {
     }
 
     public boolean maySetFlag(ProtectedRegion region, Flag<?> flag) {
+        if (!mayConfigureCommand(flag)) return false;
         // This is a WTF permission
         return hasPatternPermission(
                 "flag.flags." + flag.getName().toLowerCase(), region);
     }
 
     public boolean maySetFlag(ProtectedRegion region, Flag<?> flag, @Nullable String value) {
+        if (!mayConfigureCommand(flag)) return false;
         String sanitizedValue;
 
         if (value != null) {
@@ -156,6 +159,18 @@ public class RegionPermissionModel extends AbstractPermissionModel {
         // This is a WTF permission
         return hasPatternPermission(
                 "flag.flags." + flag.getName().toLowerCase() + "." + sanitizedValue, region);
+    }
+
+    private boolean mayConfigureCommand(Flag<?> flag) {
+        if (!(getSender() instanceof Player)) return true;
+        if (flag == Flags.ENTRY_COMMAND || flag == Flags.EXIT_COMMAND
+                || flag == Flags.ENTRY_CONSOLE_COMMAND || flag == Flags.EXIT_CONSOLE_COMMAND
+                || flag == Flags.ENTRY_COMMAND.getRegionGroupFlag() || flag == Flags.EXIT_COMMAND.getRegionGroupFlag()
+                || flag == Flags.ENTRY_CONSOLE_COMMAND.getRegionGroupFlag()
+                || flag == Flags.EXIT_CONSOLE_COMMAND.getRegionGroupFlag()) {
+            return hasPluginPermission("command-flags");
+        }
+        return true;
     }
 
     public boolean mayAddMembers(ProtectedRegion region) {

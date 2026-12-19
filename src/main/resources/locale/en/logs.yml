@@ -4,6 +4,8 @@
 #
 
 logs:
+  entryCommandFailed:
+    message: 'Failed to execute the region entry or exit command for player '
   unableLoadExplosions:
     message: 'Could not load explosions.yml; the last valid settings remain active.'
   explosionTerrainFailed:

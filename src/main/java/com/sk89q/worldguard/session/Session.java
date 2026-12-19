@@ -37,6 +37,7 @@ import com.sk89q.worldguard.protection.regions.RegionQuery;
 import com.sk89q.worldguard.protection.regions.QueryCache;
 import com.sk89q.worldguard.session.handler.Handler;
 import com.sk89q.worldguard.session.handler.EntryFlag;
+import com.sk89q.worldguard.session.handler.EntryCommandFlag;
 import com.sk89q.worldguard.session.handler.GreetingFlag;
 import com.sk89q.worldguard.session.handler.FarewellFlag;
 import com.sk89q.worldguard.util.Locations;
@@ -431,6 +432,7 @@ public class Session {
         if (!(regions instanceof RegionResultSet result)) return false;
         Class<?> type = handler.getClass();
         if (type == EntryFlag.class) return !result.mayHaveFlag(Flags.ENTRY);
+        if (type == EntryCommandFlag.class) return true;
         if (type == GreetingFlag.class) return !result.hasDynamicFlags(Flags.GREET_MESSAGE, Flags.GREET_TITLE);
         return type == FarewellFlag.class && !result.hasDynamicFlags(Flags.FAREWELL_MESSAGE, Flags.FAREWELL_TITLE);
     }

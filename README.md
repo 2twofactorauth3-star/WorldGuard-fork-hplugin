@@ -48,6 +48,7 @@ Spigot and Minecraft versions below 1.21 are intentionally unsupported.
 - Optimized per-world block and item blacklist with deny, allow, notify, log, tell, kick, and ban actions
 - Optional explosion power, damage, fire, and dropped-item rules per source and world
 - Flaming-projectile TNT ignition rules and a separate `mace` region flag
+- Entry and exit command flags with player or console execution and player-name placeholders
 - Anonymous bStats metrics under service ID `34427`
 
 ### Commands
@@ -94,6 +95,39 @@ On the first launch, set `locale: "en"` or `locale: "ru"` in `plugins/WorldGuard
 `regionDefaults.yml` supports a `*` fallback and named world sections such as `spawn`. Message values accept either one string or a list of strings.
 
 `explosions.yml` separates terrain destruction power from entity damage. After enabling the module, the bundled profiles multiply TNT, TNT minecart, creeper, and wither destruction power by 1.5 while keeping explosion damage unchanged. Profiles inherit from `settings.types` and can be overridden under `settings.worlds`. Existing WorldGuard restrictions and world game rules still apply. Dropped-item protection is also available independently through `ignition.blockExplosionItemDamage` in the main and world configurations.
+
+Set `/rg flag <region> entry-command spawn` to run `/spawn` as each player entering the region. A leading slash is optional. The player's permissions and command preprocessing restrictions apply. Region priorities, parent flags, and flag groups are respected. Execution is deferred until after the transition and requires the player to remain in the destination territory. Walking within that territory, joining the server, reloading settings, and cancelled transitions do not run the command. Entering another region with the same command runs it again. On `__global__`, the command also runs when returning to unclaimed territory. Clear the flag with `/rg flag <region> entry-command`.
+
+`exit-command` runs as the departing player. `entry-console-command` and `exit-console-command` run as the server console. All four flags replace both `%player%` and `{player}` with the triggering player's account name, including in command arguments. Exit commands use the source territory's flags and are processed before entry commands. Console commands have console permissions and use the global scheduler on Folia. These flags apply to territory transitions, not disconnecting from the server.
+
+```text
+/rg flag arena entry-command warp pvp
+/rg flag arena exit-command spawn
+/rg flag arena entry-console-command say %player% entered the arena
+/rg flag arena exit-console-command say {player} left the arena
+```
+
+Grant `worldguard.command-flags` only to trusted administrators. Players need it in addition to the usual region flag permissions to set any of the four command flags. It defaults to operators.
+
+### Spawn portals
+
+The global `config.yml` includes the following defaults. They also apply when updating an existing configuration.
+
+```yaml
+settings:
+  spawnPortals:
+    enable: true
+    worlds:
+      - spawn
+    nether:
+      destination: world_nether
+    end:
+      destination: world_the_end
+```
+
+In the listed source worlds, players entering Nether or End portals travel to the corresponding world's spawn area. Replacing the source map or moving its portals leaves the routes intact. The destination must be loaded with the corresponding dimension type and region protection active.
+
+WorldGuard checks up to 7 blocks along X and Z and 32 blocks vertically around the destination spawn. Keep a solid landing with two air blocks above it inside the border, outside claims with owners or members, and open to non-members. No portal or platform is built. If no safe landing is available, the player stays in the source world. Other worlds keep their normal portal behavior and `regions.netherPortalProtection` remains in effect. Use `/wg reload` after changing the settings.
 
 ### Build
 
@@ -162,6 +196,7 @@ Spigot и версии Minecraft ниже 1.21 намеренно не подд�
 - Оптимизированный blacklist блоков и предметов для каждого мира с действиями deny, allow, notify, log, tell, kick и ban
 - Отдельная настройка силы взрывов, урона, огня и защиты выпавших предметов по источникам и мирам
 - Правила поджигания TNT горящими снарядами и отдельный флаг региона `mace`
+- Команды входа и выхода от лица игрока или консоли с подстановкой ника
 - Анонимная статистика bStats с ID `34427`
 
 ### Команды
@@ -208,6 +243,39 @@ Spigot и версии Minecraft ниже 1.21 намеренно не подд�
 В `regionDefaults.yml` ключ `*` задаёт общий шаблон, а секции вроде `spawn` переопределяют его для конкретного мира. Сообщения поддерживают одну строку и список строк.
 
 В `explosions.yml` сила разрушения территории настраивается отдельно от урона сущностям. После включения модуля стандартные профили увеличивают силу разрушения TNT, вагонеток с TNT, криперов и визера в 1,5 раза, сохраняя прежний урон взрыва. Общие профили задаются в `settings.types`, переопределения миров — в `settings.worlds`. Запреты WorldGuard и игровые правила мира сохраняют силу. Защиту выпавших предметов можно независимо настроить через `ignition.blockExplosionItemDamage` в главном и мировом конфигах.
+
+Команда `/rg flag <регион> entry-command spawn` задаёт выполнение `/spawn` от лица входящего игрока. Начальный слеш необязателен. Сохраняются права игрока и запреты обработки команд; учитываются приоритеты регионов, родители и группы флага. Команда запускается после перехода, если игрок остался в территории назначения. Шаги внутри территории, подключение к серверу, перезагрузка настроек и отменённые переходы её не запускают. Вход в соседний регион с такой же командой запускает её снова. На `__global__` команда также выполняется при возвращении на свободную территорию. Удалить настройку можно через `/rg flag <регион> entry-command`.
+
+`exit-command` выполняется от лица выходящего игрока. `entry-console-command` и `exit-console-command` выполняются от консоли сервера. Во всех четырёх флагах `%player%` и `{player}` заменяются на ник вызвавшего переход игрока, в том числе в аргументах команды. Команды выхода берутся из покидаемой территории и обрабатываются перед командами входа. У консольных команд права консоли; на Folia они запускаются через глобальный планировщик. Выход означает переход за границу территории, а не отключение от сервера.
+
+```text
+/rg flag arena entry-command warp pvp
+/rg flag arena exit-command spawn
+/rg flag arena entry-console-command say %player% вошёл на арену
+/rg flag arena exit-console-command say {player} вышел с арены
+```
+
+Выдавайте `worldguard.command-flags` только доверенным администраторам. Для настройки любого из четырёх флагов игроку требуется это право вместе с обычными правами на флаги региона. По умолчанию оно есть у операторов.
+
+### Порталы на спавне
+
+В глобальном `config.yml` действуют следующие значения по умолчанию. При обновлении они добавляются и в существующий конфиг.
+
+```yaml
+settings:
+  spawnPortals:
+    enable: true
+    worlds:
+      - spawn
+    nether:
+      destination: world_nether
+    end:
+      destination: world_the_end
+```
+
+В перечисленных мирах порталы Нижнего мира и Края переносят игроков к спавну соответствующего измерения. При замене карты с тем же именем мира и при перемещении порталов настройки сохраняются. Целевой мир должен быть загружен, иметь соответствующий тип измерения и включённую защиту регионов.
+
+WorldGuard ищет выход в пределах 7 блоков по X и Z и 32 блоков по высоте от спавна целевого мира. Для выхода нужна твёрдая площадка с двумя блоками воздуха над ней внутри границы мира, вне приватов с владельцами или участниками. Вход для посторонних должен быть разрешён. Портал и платформа не создаются. Если безопасного места нет, игрок остаётся в исходном мире. В остальных мирах действует обычная механика порталов, защита `regions.netherPortalProtection` сохраняется. Изменения настроек применяются через `/wg reload`.
 
 ### Сборка
 

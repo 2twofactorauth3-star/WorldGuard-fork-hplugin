@@ -20,9 +20,12 @@ permissions:
     default: op
     children:
       worldguard.reload: true
+      worldguard.command-flags: true
       worldguard.region.*: true
       worldguard.override.*: true
   worldguard.reload:
+    default: op
+  worldguard.command-flags:
     default: op
   worldguard.region.*:
     default: op

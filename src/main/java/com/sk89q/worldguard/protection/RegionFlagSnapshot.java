@@ -13,63 +13,78 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 
 final class RegionFlagSnapshot {
     static final Object DYNAMIC = new Object();
     private static final Object ABSENT = new Object();
     public final long flagsRevision;
     public final long structureRevision;
-    public final Set<Flag<?>> present;
-    public final Set<Flag<?>> dynamic;
     public final boolean unknownRegions;
-    private final ConcurrentMap<StateFlag, Object> states = new ConcurrentHashMap<>();
+    private static final Value SUBJECT_DEPENDENT = new Value();
+    private final IdentityHashMap<Flag<?>, Value> values = new IdentityHashMap<>(4);
+
+    private static final class Value {
+        private volatile Object state;
+    }
 
     RegionFlagSnapshot(List<ProtectedRegion> regions, ProtectedRegion global, long flagsRevision,
                        long structureRevision) {
         this.flagsRevision = flagsRevision;
         this.structureRevision = structureRevision;
-        Set<Flag<?>> present = Collections.newSetFromMap(new IdentityHashMap<>());
-        Set<Flag<?>> dynamic = Collections.newSetFromMap(new IdentityHashMap<>());
-        Set<ProtectedRegion> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<ProtectedRegion> visited = null;
         boolean unknown = false;
-        for (ProtectedRegion region : regions) unknown |= collect(region, visited, present, dynamic);
-        unknownRegions = collect(global, visited, present, dynamic) || unknown;
-        this.present = present;
-        this.dynamic = dynamic;
+        for (int i = 0; i <= regions.size(); i++) {
+            ProtectedRegion region = i == regions.size() ? global : regions.get(i);
+            if (region == null) continue;
+            if (visited == null && region.getParent() != null) {
+                visited = Collections.newSetFromMap(new IdentityHashMap<>(4));
+            }
+            while (region != null && (visited == null || visited.add(region))) {
+                unknown |= collect(region);
+                if (visited == null) break;
+                region = region.getParent();
+            }
+        }
+        unknownRegions = unknown;
     }
 
-    private static boolean collect(ProtectedRegion region, Set<ProtectedRegion> visited,
-                                Set<Flag<?>> present, Set<Flag<?>> dynamic) {
-        boolean unknown = false;
-        while (region != null && visited.add(region)) {
-            Class<?> type = region.getClass();
-            unknown |= type != ProtectedCuboidRegion.class && type != ProtectedPolygonalRegion.class
-                    && type != GlobalProtectedRegion.class;
-            for (Flag<?> flag : region.getFlags().keySet()) {
-                present.add(flag);
+    private boolean collect(ProtectedRegion region) {
+        Class<?> type = region.getClass();
+        if (type != ProtectedCuboidRegion.class && type != ProtectedPolygonalRegion.class
+                && type != GlobalProtectedRegion.class) return true;
+        if (!region.getFlags().isEmpty()) {
+            region.getFlags().forEach((flag, value) -> {
                 var groupFlag = flag.getRegionGroupFlag();
                 if (groupFlag != null) {
                     RegionGroup group = region.getFlag(groupFlag);
-                    if ((group == null ? groupFlag.getDefault() : group) != RegionGroup.ALL) dynamic.add(flag);
+                    if ((group == null ? groupFlag.getDefault() : group) != RegionGroup.ALL) {
+                        values.put(flag, SUBJECT_DEPENDENT);
+                        return;
+                    }
                 }
-            }
-            region = region.getParent();
+                values.computeIfAbsent(flag, ignored -> new Value());
+            });
         }
-        return unknown;
+        return false;
+    }
+
+    boolean contains(Flag<?> flag) {
+        return values.containsKey(flag);
+    }
+
+    boolean dynamic(Flag<?> flag) {
+        return values.get(flag) == SUBJECT_DEPENDENT;
     }
 
     Object state(StateFlag flag, FlagValueCalculator calculator) {
         if (unknownRegions || flag == Flags.PASSTHROUGH) return DYNAMIC;
-        if (!present.contains(flag)) return flag.getDefault();
-        if (dynamic.contains(flag)) return DYNAMIC;
-        Object value = states.get(flag);
+        Value slot = values.get(flag);
+        if (slot == null) return flag.getDefault();
+        if (slot == SUBJECT_DEPENDENT) return DYNAMIC;
+        Object value = slot.state;
         if (value == null) {
-            value = states.computeIfAbsent(flag, current -> {
-                Object computed = calculator.queryValue(null, current);
-                return computed == null ? ABSENT : computed;
-            });
+            Object computed = calculator.queryValue(null, flag);
+            slot.state = value = computed == null ? ABSENT : computed;
         }
         return value == ABSENT ? null : value;
     }

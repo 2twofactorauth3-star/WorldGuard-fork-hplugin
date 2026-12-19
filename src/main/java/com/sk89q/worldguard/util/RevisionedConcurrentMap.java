@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.BiConsumer;
 
 public final class RevisionedConcurrentMap<K, V> extends AbstractMap<K, V> implements ConcurrentMap<K, V> {
     private final ConcurrentMap<K, V> values;
@@ -30,6 +31,11 @@ public final class RevisionedConcurrentMap<K, V> extends AbstractMap<K, V> imple
 
     @Override
     public int size() { return values.size(); }
+
+    @Override
+    public void forEach(BiConsumer<? super K, ? super V> action) {
+        values.forEach(action);
+    }
 
     @Override
     @Nullable

@@ -279,6 +279,7 @@ public class WorldGuardPlugin extends JavaPlugin {
         (new InvincibilityListener(this)).registerEvents();
         (new BlacklistListener(this)).registerEvents();
         getServer().getPluginManager().registerEvents(territoryNotifications, this);
+        getServer().getPluginManager().registerEvents(new SpawnPortalListener(this), this);
 
         // handle worlds separately to initialize already loaded worlds
         WorldGuardWorldListener worldListener = (new WorldGuardWorldListener(this));

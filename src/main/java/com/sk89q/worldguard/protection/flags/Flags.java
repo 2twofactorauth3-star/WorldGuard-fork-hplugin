@@ -164,6 +164,10 @@ public final class Flags {
     public static final StateFlag ENTRY = register(new StateFlag("entry", true, RegionGroup.NON_MEMBERS));
     public static final StateFlag EXIT = register(new StateFlag("exit", true, RegionGroup.NON_MEMBERS));
     public static final BooleanFlag EXIT_OVERRIDE = register(new BooleanFlag("exit-override"));
+    public static final StringFlag ENTRY_COMMAND = register(new StringFlag("entry-command"));
+    public static final StringFlag EXIT_COMMAND = register(new StringFlag("exit-command"));
+    public static final StringFlag ENTRY_CONSOLE_COMMAND = register(new StringFlag("entry-console-command"));
+    public static final StringFlag EXIT_CONSOLE_COMMAND = register(new StringFlag("exit-console-command"));
     public static final StateFlag EXIT_VIA_TELEPORT = register(new StateFlag("exit-via-teleport", true));
 
     public static final StateFlag ENDERPEARL = register(new StateFlag("enderpearl", true));

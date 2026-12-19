@@ -121,13 +121,13 @@ public class RegionResultSet extends AbstractRegionSet {
     public boolean mayHaveFlag(Flag<?> flag) {
         if (!immutable || getClass() != RegionResultSet.class) return true;
         RegionFlagSnapshot snapshot = snapshot();
-        return snapshot.unknownRegions || snapshot.present.contains(flag);
+        return snapshot.unknownRegions || snapshot.contains(flag);
     }
 
     public boolean hasDynamicFlags(Flag<?> first, Flag<?> second) {
         if (!immutable || getClass() != RegionResultSet.class) return true;
         RegionFlagSnapshot snapshot = snapshot();
-        return snapshot.unknownRegions || snapshot.dynamic.contains(first) || snapshot.dynamic.contains(second);
+        return snapshot.unknownRegions || snapshot.dynamic(first) || snapshot.dynamic(second);
     }
 
     private RegionFlagSnapshot snapshot() {

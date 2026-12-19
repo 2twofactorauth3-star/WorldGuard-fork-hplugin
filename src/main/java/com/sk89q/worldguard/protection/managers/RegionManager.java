@@ -54,6 +54,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -69,9 +70,7 @@ public final class RegionManager {
     private final AtomicLong queryRevision = new AtomicLong();
     private final ThreadLocal<HighestPriorityRegion> highestPriorityRegion =
             ThreadLocal.withInitial(HighestPriorityRegion::new);
-    private volatile long observedFlagRevision = -1;
-    private volatile long observedFlagUsageQueryRevision = -1;
-    private volatile Map<Flag<?>, Integer> flagUsage = Collections.emptyMap();
+    private volatile FlagUsage flagUsage = new FlagUsage(-1, -1, Map.of());
     private final Object resultCacheLock = new Object();
     private volatile ResultCache resultCache;
     private final ThreadLocal<RegionCollector> regionCollectors = ThreadLocal.withInitial(RegionCollector::new);
@@ -331,33 +330,27 @@ public final class RegionManager {
         return state == State.ALLOW ? (mask & 1) != 0 : (mask & 2) != 0;
     }
 
+    private record FlagUsage(long flags, long query, Map<Flag<?>, Integer> masks) {
+    }
+
     private Map<Flag<?>, Integer> currentFlagUsage() {
-        long revision = ProtectedRegion.flagRevision();
-        long currentQueryRevision = queryRevision.get();
-        Map<Flag<?>, Integer> current = flagUsage;
-        if (observedFlagRevision == revision && observedFlagUsageQueryRevision == currentQueryRevision) {
-            return current;
-        }
+        FlagUsage current = flagUsage;
+        if (current.flags == ProtectedRegion.flagRevision() && current.query == queryRevision.get()) return current.masks;
         synchronized (this) {
-            if (observedFlagRevision == revision && observedFlagUsageQueryRevision == currentQueryRevision) {
-                return flagUsage;
-            }
+            long revision = ProtectedRegion.flagRevision();
+            long currentQueryRevision = queryRevision.get();
+            current = flagUsage;
+            if (current.flags == revision && current.query == currentQueryRevision) return current.masks;
             Map<Flag<?>, Integer> rebuilt = new HashMap<>();
+            BiConsumer<Flag<?>, Object> collect = (flag, value) -> {
+                int bit = value == State.ALLOW ? 1 : value == State.DENY ? 2 : 4;
+                rebuilt.merge(flag, bit, (left, right) -> left | right);
+            };
             for (ProtectedRegion region : index.values()) {
-                for (Map.Entry<Flag<?>, Object> entry : region.getFlags().entrySet()) {
-                    int bit = 4;
-                    if (entry.getValue() == State.ALLOW) {
-                        bit = 1;
-                    } else if (entry.getValue() == State.DENY) {
-                        bit = 2;
-                    }
-                    rebuilt.merge(entry.getKey(), bit, (left, right) -> left | right);
-                }
+                region.getFlags().forEach(collect);
             }
-            flagUsage = Collections.unmodifiableMap(rebuilt);
-            observedFlagRevision = revision;
-            observedFlagUsageQueryRevision = currentQueryRevision;
-            return flagUsage;
+            flagUsage = new FlagUsage(revision, currentQueryRevision, Collections.unmodifiableMap(rebuilt));
+            return flagUsage.masks;
         }
     }
 

@@ -23,6 +23,7 @@ import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.session.handler.EntryFlag;
+import com.sk89q.worldguard.session.handler.EntryCommandFlag;
 import com.sk89q.worldguard.session.handler.ExitFlag;
 import com.sk89q.worldguard.session.handler.FarewellFlag;
 import com.sk89q.worldguard.session.handler.FeedFlag;
@@ -69,6 +70,7 @@ public abstract class AbstractSessionManager implements SessionManager {
                 NotifyEntryFlag.FACTORY,
                 NotifyExitFlag.FACTORY,
                 EntryFlag.FACTORY,
+                EntryCommandFlag.FACTORY,
                 ExitFlag.FACTORY,
                 FarewellFlag.FACTORY,
                 GreetingFlag.FACTORY,

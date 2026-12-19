@@ -59,7 +59,8 @@ public class QueryCache {
             Generation generation = world.current();
             CacheEntry entry = personal == null ? null : personal.find(world, generation, position, x, y, z);
             if (entry == null) entry = local.find(world, generation, position, x, y, z);
-            if (entry == null) entry = generation.getOrCreate(mix(position));
+            boolean localMiss = entry == null;
+            if (localMiss) entry = generation.getOrCreate(mix(position));
             ApplicableRegionSet result = entry.result(option);
             if (result == null) {
                 result = entry.get(option, manager, location);
@@ -69,8 +70,8 @@ public class QueryCache {
                 }
                 if (generation != world.current()) continue;
             }
-            local.remember(world, generation, position, entry);
-            if (personal != null) personal.set(world, generation, position, entry);
+            if (localMiss) local.remember(world, generation, position, entry);
+            if (personal != null && personal.entry != entry) personal.set(world, generation, position, entry);
             return result;
         }
     }
@@ -173,7 +174,7 @@ public class QueryCache {
             this.structureRevision = structureRevision;
         }
 
-        private CacheEntry getOrCreate(long key) {
+        private CacheEntry getOrCreate(Long key) {
             Maps current = maps;
             CacheEntry entry = current.current.get(key);
             if (entry == null) entry = current.previous.get(key);
@@ -211,8 +212,9 @@ public class QueryCache {
 
         private CacheEntry find(WorldCache world, Generation generation, long position, int x, int y, int z) {
             if (this.world != world || this.generation != generation.id) return null;
+            if (this.position == position) return entry;
             QueryBounds.Cell cell = entry.cell;
-            return this.position == position || cell != null && cell.contains(x, y, z) ? entry : null;
+            return cell != null && cell.contains(x, y, z) ? entry : null;
         }
 
         private void set(WorldCache world, Generation generation, long position, CacheEntry entry) {

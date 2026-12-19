@@ -66,6 +66,10 @@ public class PlayerMoveListener extends AbstractListener {
 
     private static volatile Set<com.sk89q.worldguard.protection.flags.Flag<?>> movementFlags = Set.of(
             Flags.ENTRY,
+            Flags.ENTRY_COMMAND,
+            Flags.EXIT_COMMAND,
+            Flags.ENTRY_CONSOLE_COMMAND,
+            Flags.EXIT_CONSOLE_COMMAND,
             Flags.EXIT,
             Flags.EXIT_OVERRIDE,
             Flags.GREET_MESSAGE,

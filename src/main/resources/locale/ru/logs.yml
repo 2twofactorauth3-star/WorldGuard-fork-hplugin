@@ -4,6 +4,8 @@
 #
 
 logs:
+  entryCommandFailed:
+    message: 'Не удалось выполнить команду входа или выхода из региона для игрока '
   unableLoadExplosions:
     message: 'Не удалось загрузить explosions.yml; продолжают действовать последние корректные настройки.'
   explosionTerrainFailed:

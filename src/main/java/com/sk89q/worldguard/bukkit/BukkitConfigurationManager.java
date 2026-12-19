@@ -27,6 +27,8 @@ import com.sk89q.worldguard.config.YamlConfigurationManager;
 
 import java.io.File;
 import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -37,6 +39,17 @@ public class BukkitConfigurationManager extends YamlConfigurationManager {
     private final ConcurrentMap<String, BukkitWorldConfiguration> worlds = new ConcurrentHashMap<>();
     private final AtomicLong revision = new AtomicLong();
     private volatile boolean hasBlacklists;
+    volatile SpawnPortals spawnPortals = new SpawnPortals(false, Set.of(), "", "");
+
+    record SpawnPortals(boolean enabled, Set<String> worlds, String nether, String end) {
+        static SpawnPortals load(YAMLProcessor config) {
+            String path = "settings.spawnPortals.";
+            return new SpawnPortals(config.getBoolean(path + "enable", true),
+                    Set.copyOf(config.getStringList(path + "worlds", List.of("spawn"))),
+                    config.getString(path + "nether.destination", "world_nether").trim(),
+                    config.getString(path + "end.destination", "world_the_end").trim());
+        }
+    }
 
     /**
      * Construct the object.
@@ -95,6 +108,7 @@ public class BukkitConfigurationManager extends YamlConfigurationManager {
 
     @Override
     public void postLoad() {
+        spawnPortals = SpawnPortals.load(getConfig());
         if (!plugin.isLocaleSelected()) {
             getConfig().save();
             return;

@@ -7,6 +7,11 @@
 #
 # Необязательный worlds: type — blacklist/whitelist; list — строка или список миров. "*" означает все миры. Без worlds ограничений нет.
 messages:
+  spawnPortalUnavailable:
+    mode: message
+    cooldownMillis: 5000
+    message:
+      - '{prefix} <#FF7581>Безопасный выход из портала недоступен. Сообщите администрации.'
   notifyEnteredRegions:
     mode: message
     cooldownMillis: -1

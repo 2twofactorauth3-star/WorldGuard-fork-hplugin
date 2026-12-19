@@ -519,14 +519,19 @@ public class WorldGuardEntityListener extends AbstractListener {
             if (regionManager == null) {
                 regions = FailedLoadRegionSet.getInstance();
             } else {
-                BlockVector3 min = null;
-                BlockVector3 max = null;
+                int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+                int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
                 for (BlockState block : event.getBlocks()) {
-                    BlockVector3 loc = BlockVector3.at(block.getX(), block.getY(), block.getZ());
-                    min = min == null ? loc : loc.getMinimum(min);
-                    max = max == null ? loc : loc.getMaximum(max);
+                    int x = block.getX(), y = block.getY(), z = block.getZ();
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    minZ = Math.min(minZ, z);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                    maxZ = Math.max(maxZ, z);
                 }
-                ProtectedCuboidRegion target = new ProtectedCuboidRegion("__portal_check", true, min, max);
+                ProtectedCuboidRegion target = new ProtectedCuboidRegion("__portal_check", true,
+                        BlockVector3.at(minX, minY, minZ), BlockVector3.at(maxX, maxY, maxZ));
                 regions = regionManager.getApplicableRegions(target);
             }
             final RegionAssociable associable = createRegionAssociable(cause);

@@ -77,9 +77,10 @@ public class WorldGuardPlayerListener extends AbstractListener {
     @EventHandler(ignoreCancelled = true)
     public void onPlayerChat(AsyncPlayerChatEvent event) {
         Player sender = event.getPlayer();
-        if (!isRegionSupportEnabled(sender.getWorld())) return;
+        World lastWorld = sender.getWorld();
+        if (!isRegionSupportEnabled(lastWorld)) return;
         RegionQuery query = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery();
-        RegionManager manager = getRegionManager(sender.getWorld());
+        RegionManager manager = getRegionManager(lastWorld);
         if (manager == null || manager.hasState(Flags.SEND_CHAT, StateFlag.State.DENY)) {
             LocalPlayer local = getPlugin().wrapPlayer(sender);
             ApplicableRegionSet regions = query.getApplicableRegions(local.getLocation());
@@ -90,11 +91,19 @@ public class WorldGuardPlayerListener extends AbstractListener {
                 return;
             }
         }
+        boolean checkRecipients = manager == null || manager.hasState(Flags.RECEIVE_CHAT, StateFlag.State.DENY);
         for (Iterator<Player> recipients = event.getRecipients().iterator(); recipients.hasNext();) {
             Player recipient = recipients.next();
-            if (!isRegionSupportEnabled(recipient.getWorld())) continue;
-            RegionManager recipientManager = getRegionManager(recipient.getWorld());
-            if (recipientManager != null && !recipientManager.hasState(Flags.RECEIVE_CHAT, StateFlag.State.DENY)) continue;
+            World world = recipient.getWorld();
+            if (world != lastWorld) {
+                lastWorld = world;
+                checkRecipients = isRegionSupportEnabled(world);
+                if (checkRecipients) {
+                    RegionManager recipientManager = getRegionManager(world);
+                    checkRecipients = recipientManager == null || recipientManager.hasState(Flags.RECEIVE_CHAT, StateFlag.State.DENY);
+                }
+            }
+            if (!checkRecipients) continue;
             LocalPlayer local = getPlugin().wrapPlayer(recipient);
             if (!query.testState(local.getLocation(), local, Flags.RECEIVE_CHAT)) recipients.remove();
         }
