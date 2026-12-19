@@ -66,10 +66,6 @@ public abstract class YamlWorldConfiguration extends WorldConfiguration {
         node = settingsPath(node);
         List<Integer> res = parentConfig.getIntList(node, def);
 
-        if (res == null || res.isEmpty()) {
-            parentConfig.setProperty(node, new ArrayList<Integer>());
-        }
-
         if (config.getProperty(node) != null) {
             res = config.getIntList(node, def);
         }
@@ -80,10 +76,6 @@ public abstract class YamlWorldConfiguration extends WorldConfiguration {
     public List<String> getStringList(String node, List<String> def) {
         node = settingsPath(node);
         List<String> res = parentConfig.getStringList(node, def);
-
-        if (res == null || res.isEmpty()) {
-            parentConfig.setProperty(node, new ArrayList<String>());
-        }
 
         if (config.getProperty(node) != null) {
             res = config.getStringList(node, def);

@@ -4,7 +4,6 @@ import com.sk89q.util.yaml.YAMLProcessor;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import net.kyori.adventure.bossbar.BossBar;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.title.Title;
 
@@ -13,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+
+import static com.sk89q.worldguard.config.NotificationValues.*;
 
 @SuppressWarnings("PatternValidation")
 public final class TerritoryNotificationSettings {
@@ -34,11 +35,9 @@ public final class TerritoryNotificationSettings {
         showOnJoin = config.getBoolean("settings.showOnJoin", true);
         includeMembers = config.getBoolean("settings.includeMembers", true);
         updatePeriodTicks = Math.clamp(config.getInt("settings.updatePeriodTicks", 20), 20, 60);
-        worlds = config.getProperty("settings.worlds") == null
-                ? Set.of("*") : Set.copyOf(config.getStringList("settings.worlds", List.of("*")));
-        excludedWorlds = config.getProperty("settings.excludedWorlds") == null
-                ? Set.of("forhpvp") : Set.copyOf(config.getStringList("settings.excludedWorlds", List.of("forhpvp")));
-        zones = TerritoryZones.read(config, worlds, excludedWorlds);
+        worlds = Set.of("*");
+        excludedWorlds = Set.of();
+        zones = TerritoryZones.read(config);
         free = new Notification(config, "settings.free");
         occupied = new Notification(config, "settings.occupied");
         own = new Notification(config, "settings.own");
@@ -182,39 +181,5 @@ public final class TerritoryNotificationSettings {
                     Duration.ofNanos(Math.max(0, seconds(config, path + ".staySeconds", 3))),
                     Duration.ofNanos(Math.max(0, seconds(config, path + ".fadeOutSeconds", 0.5))));
         }
-    }
-
-    private static Sound readSound(YAMLProcessor config, String path) {
-        if (!config.getBoolean(path + ".enable", false)) return null;
-        return Sound.sound(Key.key(config.getString(path + ".type", "minecraft:block.note_block.pling")),
-                Sound.Source.MASTER,
-                (float) boundedNumber(config, path + ".volume", 1, 0, 10),
-                (float) boundedNumber(config, path + ".pitch", 1, 0.01, 2));
-    }
-
-    private static List<String> readLines(Object value) {
-        if (value instanceof String line) return List.of(line);
-        if (!(value instanceof List<?> lines)) return List.of();
-        List<String> result = new ArrayList<>(lines.size());
-        for (Object line : lines) {
-            if (line != null) result.add(String.valueOf(line));
-        }
-        return List.copyOf(result);
-    }
-
-    private static long seconds(YAMLProcessor config, String path, double fallback) {
-        double value = number(config, path, fallback);
-        return value < 0 ? -1 : (long) Math.min(value * 1_000_000_000, Long.MAX_VALUE);
-    }
-
-    private static double boundedNumber(YAMLProcessor config, String path, double fallback, double min, double max) {
-        return Math.clamp(number(config, path, fallback), min, max);
-    }
-
-    private static double number(YAMLProcessor config, String path, double fallback) {
-        Object raw = config.getProperty(path);
-        double value = raw == null ? fallback : Double.parseDouble(String.valueOf(raw));
-        if (!Double.isFinite(value)) throw new IllegalArgumentException("Invalid number: " + path);
-        return value;
     }
 }

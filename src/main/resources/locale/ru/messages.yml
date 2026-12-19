@@ -7,6 +7,11 @@
 #
 # Необязательный worlds: type — blacklist/whitelist; list — строка или список миров. "*" означает все миры. Без worlds ограничений нет.
 messages:
+  spawnPortalFailed:
+    mode: message
+    cooldownMillis: -1
+    message:
+      - '{prefix} <#FF7581>Не удалось подготовить безопасный выход в мире {world}. Проверьте карту и регионы.'
   spawnPortalUnavailable:
     mode: message
     cooldownMillis: 5000

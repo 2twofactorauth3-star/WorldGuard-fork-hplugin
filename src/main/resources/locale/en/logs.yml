@@ -68,8 +68,8 @@ logs:
     message: 'Unable to load messages.yml'
   unableReadBundledMessages:
     message: 'Unable to read bundled messages.yml'
-  unableMigrateBooleanKeys:
-    message: 'Unable to migrate YAML boolean-like message keys'
+  spawnPortalFailed:
+    message: 'Safe portal exit unavailable. Check settings, regions and world '
   unableReadDefaultConfiguration:
     message: 'Unable to read default configuration: '
   unableWriteDefaultConfiguration:

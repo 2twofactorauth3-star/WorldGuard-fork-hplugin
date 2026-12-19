@@ -111,7 +111,7 @@ Grant `worldguard.command-flags` only to trusted administrators. Players need it
 
 ### Spawn portals
 
-The global `config.yml` includes the following defaults. They also apply when updating an existing configuration.
+WorldGuard creates missing configuration files on first use and leaves existing files untouched. It reads current keys without converting obsolete keys or values. The following defaults apply even when `settings.spawnPortals` is absent from `config.yml`.
 
 ```yaml
 settings:
@@ -121,13 +121,23 @@ settings:
       - spawn
     nether:
       destination: world_nether
+      searchRadius: 256
+      exit: {enable: false, x: 0, y: 64, z: 0}
+      allowedRegions: []
     end:
       destination: world_the_end
+      searchRadius: 256
+      exit: {enable: false, x: 0, y: 64, z: 0}
+      allowedRegions: []
 ```
 
-In the listed source worlds, players entering Nether or End portals travel to the corresponding world's spawn area. Replacing the source map or moving its portals leaves the routes intact. The destination must be loaded with the corresponding dimension type and region protection active.
+Players in `spawn` travel by portal type, independently of entrance coordinates. The destination must be loaded, match the dimension and have region protection enabled. Other source worlds keep their usual portal behavior and `regions.netherPortalProtection` stays in effect.
 
-WorldGuard checks up to 7 blocks along X and Z and 32 blocks vertically around the destination spawn. Keep a solid landing with two air blocks above it inside the border, outside claims with owners or members, and open to non-members. No portal or platform is built. If no safe landing is available, the player stays in the source world. Other worlds keep their normal portal behavior and `regions.netherPortalProtection` remains in effect. Use `/wg reload` after changing the settings.
+Automatic mode searches outward from the destination spawn up to `searchRadius` blocks (0–256). It checks for solid ground, clear space, hazards, the world border, the Nether roof and region restrictions. WorldGuard builds a 3×3 obsidian pad in free space and protects a 5×5×5 area within one chunk. The region `wg_portal_<world UUID>` stores the exit in the region database. Each use checks the pad, replaces missing blocks or selects another location. A new world UUID starts a fresh search.
+
+Stay within two blocks of the entrance while the search runs. If there is no safe exit or the search exceeds 120 seconds, the player stays in the source world. The console and online staff with `worldguard.reload` receive at most one warning per destination per minute.
+
+For a fixed landing, set `exit.enable: true` and specify integer block coordinates. Y is the height of the player's feet. This mode checks the existing landing without building. List every overlapping owned or member region by exact ID in `allowedRegions`. Entry bans and safety checks still apply. Reload settings with `/wg reload`.
 
 ### Build
 
@@ -259,7 +269,7 @@ Spigot и версии Minecraft ниже 1.21 намеренно не подд�
 
 ### Порталы на спавне
 
-В глобальном `config.yml` действуют следующие значения по умолчанию. При обновлении они добавляются и в существующий конфиг.
+WorldGuard создаёт отсутствующие файлы конфигурации при первом использовании. Существующие файлы остаются без изменений. Устаревшие ключи и значения не преобразуются. Если раздела `settings.spawnPortals` в `config.yml` нет, действуют следующие значения по умолчанию.
 
 ```yaml
 settings:
@@ -269,13 +279,23 @@ settings:
       - spawn
     nether:
       destination: world_nether
+      searchRadius: 256
+      exit: {enable: false, x: 0, y: 64, z: 0}
+      allowedRegions: []
     end:
       destination: world_the_end
+      searchRadius: 256
+      exit: {enable: false, x: 0, y: 64, z: 0}
+      allowedRegions: []
 ```
 
-В перечисленных мирах порталы Нижнего мира и Края переносят игроков к спавну соответствующего измерения. При замене карты с тем же именем мира и при перемещении порталов настройки сохраняются. Целевой мир должен быть загружен, иметь соответствующий тип измерения и включённую защиту регионов.
+В мире `spawn` направление зависит от типа портала. Можно менять карту и переносить входы, сохраняя имя мира. Целевой мир должен быть загружен, иметь соответствующий тип измерения и включённую защиту регионов. В остальных исходных мирах сохраняется обычная механика порталов. Защита `regions.netherPortalProtection` остаётся включённой по умолчанию.
 
-WorldGuard ищет выход в пределах 7 блоков по X и Z и 32 блоков по высоте от спавна целевого мира. Для выхода нужна твёрдая площадка с двумя блоками воздуха над ней внутри границы мира, вне приватов с владельцами или участниками. Вход для посторонних должен быть разрешён. Портал и платформа не создаются. Если безопасного места нет, игрок остаётся в исходном мире. В остальных мирах действует обычная механика порталов, защита `regions.netherPortalProtection` сохраняется. Изменения настроек применяются через `/wg reload`.
+Автоматический поиск идёт от спавна измерения до радиуса `searchRadius` (0–256 блоков). WorldGuard проверяет опору, свободное пространство, опасные блоки, границу мира, потолок Ада и ограничения регионов. На свободной территории создаётся обсидиановая площадка 3×3 с защитой 5×5×5 в пределах одного чанка. Точка хранится в базе регионов под именем `wg_portal_<UUID мира>`. При каждом использовании плагин проверяет площадку, восстанавливает недостающие блоки или подбирает новое место. При смене UUID мира поиск начинается заново.
+
+Во время поиска оставайтесь в пределах двух блоков от входа. Если безопасного места нет или поиск занял больше 120 секунд, игрок остаётся в исходном мире. Консоль и администраторы в сети с правом `worldguard.reload` получают предупреждение не чаще раза в минуту для каждого мира назначения.
+
+Для точной высадки включите `exit.enable: true` и укажите целые координаты блока. Y задаёт высоту ног игрока. В этом режиме плагин проверяет готовую точку без строительства. В `allowedRegions` перечислите точные ID всех пересекающихся регионов с владельцами или участниками. Запрет входа и проверки безопасности сохраняются. Применить настройки можно через `/wg reload`.
 
 ### Сборка
 

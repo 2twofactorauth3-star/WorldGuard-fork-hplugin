@@ -27,12 +27,9 @@ final class TerritoryZones {
         fallback = compile(rules, hasWhitelist, "*");
     }
 
-    static TerritoryZones read(YAMLProcessor config, Set<String> legacyWorlds, Set<String> legacyExcluded) {
+    static TerritoryZones read(YAMLProcessor config) {
         Object value = config.getProperty("settings.zones");
-        if (value == null) {
-            return new TerritoryZones(List.of(new Rule(true, legacyWorlds, Set.of("*")),
-                    new Rule(false, legacyExcluded, Set.of("*"))), true);
-        }
+        if (value == null) return new TerritoryZones(List.of(), false);
         Map<?, ?> zones = map(value, "settings.zones");
         List<Rule> rules = new ArrayList<>();
         boolean hasWhitelist = false;

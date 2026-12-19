@@ -38,6 +38,7 @@ public final class BukkitLogs {
     }
 
     public void load() {
+        if (!plugin.isLocaleSelected()) return;
         plugin.createDefaultConfiguration(file, "logs.yml");
         prefix = plugin.getLocaleManager().configuredPrefix();
         YAMLProcessor config = new CommentedYamlProcessor(
@@ -51,16 +52,8 @@ public final class BukkitLogs {
             return;
         }
 
-        boolean changed = false;
-        for (Map.Entry<String, List<String>> entry : readBundled(plugin, plugin.getLocaleManager().currentLocale()).entrySet()) {
-            String path = "logs." + entry.getKey();
-            if (config.getProperty(path) == null) {
-                config.setProperty(path + ".message", entry.getValue());
-                changed = true;
-            }
-        }
-        if (changed) config.save();
-        Map<String, List<String>> loaded = new LinkedHashMap<>();
+        Map<String, List<String>> loaded = new LinkedHashMap<>(
+                readBundled(plugin, plugin.getLocaleManager().currentLocale()));
         Collection<String> keys = config.getKeys("logs");
         if (keys != null) {
             for (String key : keys) {

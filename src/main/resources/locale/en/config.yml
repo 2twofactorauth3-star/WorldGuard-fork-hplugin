@@ -5,7 +5,7 @@
 
 # Contains all WorldGuard settings.
 settings:
-  # Send players to safe ground near the destination spawn without creating portals or platforms.
+  # Find a safe exit and build a protected platform in unclaimed space.
   spawnPortals:
     # Disable to restore normal portal behavior in all worlds.
     enable: true
@@ -16,10 +16,38 @@ settings:
     nether:
       # Name of the loaded Nether world.
       destination: world_nether
+      # Automatic search radius in blocks around this dimension's spawn (0–256).
+      searchRadius: 256
+      # Exact landing without construction. When disabled, the server creates a protected platform.
+      exit:
+        # Enable only after configuring all three coordinates.
+        enable: false
+        # Block X coordinate.
+        x: 0
+        # Height at the player's feet.
+        y: 64
+        # Block Z coordinate.
+        z: 0
+      # Owned server region IDs for exact landings, e.g. [hub]. Entry restrictions still apply.
+      allowedRegions: []
     # End portals.
     end:
       # Name of the loaded End world.
       destination: world_the_end
+      # Automatic search radius in blocks around this dimension's spawn (0–256).
+      searchRadius: 256
+      # Exact landing without construction. When disabled, the server creates a protected platform.
+      exit:
+        # Enable only after configuring all three coordinates.
+        enable: false
+        # Block X coordinate.
+        x: 0
+        # Height at the player's feet.
+        y: 64
+        # Block Z coordinate.
+        z: 0
+      # Owned server region IDs for exact landings, e.g. [hub]. Entry restrictions still apply.
+      allowedRegions: []
   # Prefix available as {prefix} in messages.yml and logs.yml.
   prefix: "<dark_aqua><bold>WorldGuard</bold></dark_aqua><gray>:<white>"
   # Controls message handling and repeat cooldowns.

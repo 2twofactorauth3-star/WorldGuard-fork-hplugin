@@ -68,8 +68,8 @@ logs:
     message: 'Не удалось загрузить messages.yml'
   unableReadBundledMessages:
     message: 'Не удалось прочитать встроенный messages.yml'
-  unableMigrateBooleanKeys:
-    message: 'Не удалось обновить YAML-ключи сообщений yes/no'
+  spawnPortalFailed:
+    message: 'Безопасный выход портала недоступен. Проверьте конфигурацию, регионы и мир '
   unableReadDefaultConfiguration:
     message: 'Не удалось прочитать конфигурацию по умолчанию: '
   unableWriteDefaultConfiguration:

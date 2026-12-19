@@ -27,8 +27,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -42,7 +40,6 @@ final class BukkitLocaleManager {
     private static final Set<String> SUPPORTED_LOCALES = Set.of("en", "ru");
     private static final List<String> LOCALIZED_FILES =
             List.of("config.yml", "messages.yml", "logs.yml", "regionDefaults.yml", "territoryNotifications.yml", "explosions.yml");
-    private static final String PENDING_FALLBACK_FILE = ".locale-pending";
 
     private final WorldGuardPlugin plugin;
     private String currentLocale = "en";
@@ -54,22 +51,30 @@ final class BukkitLocaleManager {
 
     boolean prepareOnEnable() {
         createDataFolder();
+        String selected;
         if (choiceFile().isFile()) {
-            return installSelectedLocale();
-        }
-        if (!installedLocaleFile().isFile()) {
+            selected = readYamlValue(choiceFile(), "locale");
+        } else if (installedLocaleFile().isFile()) {
+            selected = readInstalledLocale();
+        } else {
             writeChoiceFile();
-            recordPendingFallbackFiles();
             plugin.getLogger().warning("@wglog:localeChoiceCreated@");
             return false;
         }
-        if (activateLocale(readInstalledLocale(), Set.of())) {
-            return true;
+        if (selected == null || selected.isBlank()) {
+            plugin.getLogger().warning("@wglog:localeNotSelected@");
+            return false;
         }
-        writeChoiceFile();
-        recordPendingFallbackFiles();
-        plugin.getLogger().warning("@wglog:localeChoiceCreated@");
-        return false;
+        String normalized = normalize(selected);
+        if (normalized == null) {
+            plugin.getLogger().warning("@wglog:localeUnsupported@" + selected);
+            return false;
+        }
+        currentLocale = normalized;
+        for (String file : LOCALIZED_FILES) {
+            plugin.createDefaultConfiguration(new File(plugin.getDataFolder(), file), file);
+        }
+        return true;
     }
 
     String currentLocale() {
@@ -77,9 +82,7 @@ final class BukkitLocaleManager {
     }
 
     void installRuntimeFallback() {
-        for (String name : LOCALIZED_FILES) {
-            copyLocalizedFile(name, false);
-        }
+        currentLocale = "en";
     }
 
     InputStream openDefaultResource(String name) {
@@ -133,110 +136,6 @@ final class BukkitLocaleManager {
         }
     }
 
-    private boolean installSelectedLocale() {
-        String selected = readYamlValue(choiceFile(), "locale");
-        if (selected == null || selected.isBlank()) {
-            selected = readYamlValue(choiceFile(), "install");
-        }
-        if (selected == null || selected.isBlank()) {
-            recordPendingFallbackFiles();
-            plugin.getLogger().warning("@wglog:localeNotSelected@");
-            return false;
-        }
-
-        String normalized = normalize(selected);
-        if (normalized == null) {
-            recordPendingFallbackFiles();
-            plugin.getLogger().warning("@wglog:localeUnsupported@" + selected);
-            return false;
-        }
-
-        Set<String> replaceFiles = readPendingFallbackFiles();
-        if (!activateLocale(normalized, replaceFiles)) {
-            return false;
-        }
-        writeInstalledLocale(normalized);
-        deleteChoiceFile();
-        clearPendingFallbackFiles();
-        return true;
-    }
-
-    private boolean activateLocale(String locale, Set<String> replaceFiles) {
-        String normalized = normalize(locale);
-        if (normalized == null) {
-            plugin.getLogger().warning("@wglog:localeUnsupported@" + locale);
-            return false;
-        }
-
-        currentLocale = normalized;
-        for (String name : LOCALIZED_FILES) {
-            copyLocalizedFile(name, replaceFiles.contains(name));
-        }
-        return true;
-    }
-
-    private void copyLocalizedFile(String name, boolean replaceExisting) {
-        File target = new File(plugin.getDataFolder(), name);
-        if (target.isFile() && !replaceExisting) {
-            return;
-        }
-
-        try (InputStream input = localeResource(currentLocale, name)) {
-            if (input == null) {
-                throw new IllegalStateException("@wglog:missingLocaleFile@" + name);
-            }
-            Files.copy(input, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new IllegalStateException("@wglog:unableSwitchLocaleFile@" + name, e);
-        }
-    }
-
-    private void recordPendingFallbackFiles() {
-        Set<String> pending = new LinkedHashSet<>(readPendingFallbackFiles());
-        for (String name : LOCALIZED_FILES) {
-            if (!new File(plugin.getDataFolder(), name).isFile()) {
-                pending.add(name);
-            }
-        }
-        if (pending.isEmpty()) {
-            return;
-        }
-        try {
-            Files.write(pendingFallbackFile().toPath(), pending, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING,
-                    "@wglog:unableSwitchLocaleFile@" + PENDING_FALLBACK_FILE, e);
-        }
-    }
-
-    private Set<String> readPendingFallbackFiles() {
-        File marker = pendingFallbackFile();
-        if (!marker.isFile()) {
-            return Set.of();
-        }
-        try {
-            return new LinkedHashSet<>(
-                    Files.readAllLines(marker.toPath(), StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING,
-                    "@wglog:unableReadLocaleFrom@" + marker, e);
-            return Set.of();
-        }
-    }
-
-    private void clearPendingFallbackFiles() {
-        try {
-            Files.deleteIfExists(pendingFallbackFile().toPath());
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING,
-                    "@wglog:unableSwitchLocaleFile@" + PENDING_FALLBACK_FILE, e);
-        }
-    }
-
-    private InputStream localeResource(String locale, String name) {
-        return plugin.getResource("locale/" + locale + "/" + name);
-    }
-
     private String readYamlValue(File file, String path) {
         YAMLProcessor yaml = new YAMLProcessor(file, false, YAMLFormat.EXTENDED);
         try {
@@ -274,23 +173,7 @@ final class BukkitLocaleManager {
             if (input == null) {
                 throw new IllegalStateException("@wglog:missingLocaleFile@locale.yml");
             }
-            Files.copy(input, choiceFile().toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new IllegalStateException("@wglog:unableSwitchLocaleFile@locale.yml", e);
-        }
-    }
-
-    private void writeInstalledLocale(String locale) {
-        try {
-            Files.writeString(installedLocaleFile().toPath(), locale, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new IllegalStateException("@wglog:unableSwitchLocaleFile@.locale", e);
-        }
-    }
-
-    private void deleteChoiceFile() {
-        try {
-            Files.deleteIfExists(choiceFile().toPath());
+            Files.copy(input, choiceFile().toPath());
         } catch (IOException e) {
             throw new IllegalStateException("@wglog:unableSwitchLocaleFile@locale.yml", e);
         }
@@ -304,22 +187,10 @@ final class BukkitLocaleManager {
         return new File(plugin.getDataFolder(), ".locale");
     }
 
-    private File pendingFallbackFile() {
-        return new File(plugin.getDataFolder(), PENDING_FALLBACK_FILE);
-    }
-
     private File configFile() {
         return new File(plugin.getDataFolder(), "config.yml");
     }
 
-    private static final class ConfigValues {
-        public final String prefix;
-        public final int actionBarMultipleLinesMode;
-
-        private ConfigValues(String prefix, int actionBarMultipleLinesMode) {
-            this.prefix = prefix;
-            this.actionBarMultipleLinesMode = actionBarMultipleLinesMode;
-        }
+    private record ConfigValues(String prefix, int actionBarMultipleLinesMode) {
     }
-
 }

@@ -39,16 +39,12 @@ public abstract class YamlConfigurationManager extends ConfigurationManager {
 
         config = createYamlProcessor(new File(getDataFolder(), "config.yml"));
         try {
-            config.load();
+            if (new File(getDataFolder(), "config.yml").isFile()) config.load();
         } catch (IOException e) {
             log.log(java.util.logging.Level.SEVERE,
                     "@wglog:logErrorReadingConfigurationForGlobalConfig@", e);
         }
 
-        Object migration = config.getProperty("regions.uuid-migration.perform-on-next-start");
-        Object unresolved = config.getProperty("regions.uuid-migration.keep-names-that-lack-uuids");
-        migrateRegionsToUuid = !(migration instanceof Boolean value) || value;
-        keepUnresolvedNames = !(unresolved instanceof Boolean value) || value;
         useRegionsCreatureSpawnEvent = getBoolean("regions.useCreatureSpawnEvent", true);
         disableDefaultBypass = getBoolean("regions.disableBypassByDefault", false);
         announceBypassStatus = getBoolean("regions.announceBypassStatus", false);
@@ -109,13 +105,6 @@ public abstract class YamlConfigurationManager extends ConfigurationManager {
         return config;
     }
 
-    @Override
-    public void disableUuidMigration() {
-        super.disableUuidMigration();
-        config.setProperty("regions.uuid-migration.perform-on-next-start", false);
-        config.save();
-    }
-
     protected final String settingsPath(String node) {
         return node.startsWith("settings.") ? node : "settings." + node;
     }
@@ -131,9 +120,7 @@ public abstract class YamlConfigurationManager extends ConfigurationManager {
 
     private long getIntervalMillis(String node, long fallback, long minimum, long maximum) {
         double value = getNumber(node, fallback);
-        long interval = (long) clamp(Double.isNaN(value) ? fallback : value, minimum, maximum);
-        config.setProperty(settingsPath(node), interval);
-        return interval;
+        return (long) clamp(Double.isNaN(value) ? fallback : value, minimum, maximum);
     }
 
     private static double clamp(double value, double minimum, double maximum) {
